@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About Us | mr.Booster (prototype)</title>
+<style>
+/* Mont is installed locally on the design machine; other machines fall back to the system sans. */
+@font-face { font-family: "MontP"; font-weight: 400; src: local("Mont Regular"), local("Mont-Regular"); font-display: swap; }
+@font-face { font-family: "MontP"; font-weight: 600; src: local("Mont SemiBold"), local("Mont-SemiBold"); font-display: swap; }
+@font-face { font-family: "MontP"; font-weight: 900; src: local("Mont Black"), local("Mont-Black"); font-display: swap; }
+
+:root {
+  --ink: #0d0d0e;
+  --ink-2: #616166;
+  --line: #87878f;
+  --line-soft: #d0d0d4;
+  --bg: #ffffff;
+  --bg-2: #f4f4f4;
+  --card-gray: #d9d9d9;
+  --yellow: #ffe608;
+  --white: #ffffff;
+  --font: "MontP", "Mont", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --pad: clamp(20px, 4.2vw, 80px);
+  --r-card: 24px;
+}
+* { box-sizing: border-box; margin: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+img { display: block; max-width: 100%; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+.dark :focus-visible { outline-color: var(--yellow); }
+.wrap { padding-inline: var(--pad); }
+.label { display: flex; width: fit-content; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-2); }
+.label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--yellow); }
+.on-yellow .label::before { background: var(--ink); }
+.dark .label { color: rgba(255,255,255,.5); }
+.h-display { font-weight: 900; font-size: clamp(32px, 2.5vw + 12px, 48px); line-height: 1.08; letter-spacing: -0.01em; text-wrap: balance; }
+.lead { font-size: clamp(16px, .4vw + 13px, 20px); line-height: 1.6; text-wrap: pretty; }
+.ico { width: 1em; height: 1em; flex: none; }
+
+/* buttons: one height per level */
+.btn { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 16px; white-space: nowrap; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), transform .15s var(--ease-out); }
+.btn:active { transform: scale(.97); }
+/* hover: a circle grows from the centre and fills the button; the button itself is "rubber" (JS: magnetic pull) */
+.btn { position: relative; isolation: isolate; overflow: hidden; translate: var(--mx, 0) var(--my, 0); }
+.btn::before { content: ""; position: absolute; left: 50%; top: 50%; z-index: -1; width: 110%; aspect-ratio: 1; border-radius: 50%; background: var(--fill, var(--ink)); transform: translate(-50%, -50%) scale(.05); opacity: 0; transition: transform .5s var(--ease-out), opacity .25s var(--ease-out); pointer-events: none; }
+.btn > * { translate: var(--ix, 0) var(--iy, 0); }
+.btn-ghost { padding: 0 22px; margin-left: -6px; }
+/* release springs back slowly (.6s), following the cursor is quick (.15s, class .moving) */
+.btn.mag, .js .btn.mag[data-reveal] { transition: background-color .2s var(--ease-out), color .3s var(--ease-out), transform .7s var(--ease-out), translate .6s var(--ease-out), opacity .7s var(--ease-out); }
+.btn.mag > * { transition: translate .6s var(--ease-out); }
+.btn.mag.moving, .js .btn.mag.moving[data-reveal] { transition-duration: .2s, .3s, .7s, .45s, .7s; }
+.btn.mag.moving > * { transition-duration: .45s; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover::before { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  /* once the circle has covered it, the button's own fill turns dark too: no yellow hairline left at the rounded edge */
+  .btn-primary:hover { color: var(--yellow); background-color: var(--ink); }
+  .btn-primary.mag:hover { transition: background-color .2s linear .25s, color .3s var(--ease-out), transform .7s var(--ease-out), translate .6s var(--ease-out), opacity .7s var(--ease-out); }
+  .btn-primary.mag.moving:hover { transition-duration: .2s, .3s, .7s, .45s, .7s; }
+  .btn-ghost:hover { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) { .btn::before { transition: opacity .2s linear; transform: translate(-50%, -50%) scale(1); } }
+.btn-primary { background: var(--yellow); color: var(--ink); }
+.btn-ghost { height: 52px; }
+.btn-sm { height: 40px; padding: 0 18px; font-size: 14px; }
+@media (hover: hover) {
+}
+
+/* ---------- header ---------- */
+.site-header { position: sticky; top: 0; z-index: 50; background: rgba(255,255,255,.86); backdrop-filter: blur(14px); border-bottom: 1px solid #ececee; }
+.site-header .wrap { height: 72px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.logo svg { width: 160px; height: auto; }
+.nav { display: flex; gap: 4px; padding: 4px; background: var(--bg-2); border-radius: 999px; }
+.nav a { position: relative; padding: 8px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink-2); transition: background-color .2s var(--ease-out), color .2s var(--ease-out); }
+.nav a[aria-current="page"] { background: #fff; color: var(--ink); }
+.nav a[aria-current="page"]::after { content: ""; position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--ink); }
+@media (hover: hover) { .nav a:not([aria-current]):hover { background: #e9e9ec; color: var(--ink); } }
+.head-actions { justify-self: end; display: flex; align-items: center; gap: 12px; }
+.lang { height: 40px; padding: 0 12px; border: 1px solid #e3e3e6; border-radius: 999px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; transition: background-color .2s var(--ease-out); }
+.signin { font-size: 14px; font-weight: 600; padding: 8px; transition: color .2s var(--ease-out); }
+@media (hover: hover) { .lang:hover { background: var(--bg-2); } .signin:hover { color: var(--ink-2); } }
+
+/* ---------- hero ---------- */
+.hero { overflow-x: clip; }
+.crumbs { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.crumbs a { transition: color .2s var(--ease-out); }
+@media (hover: hover) { .crumbs a:hover { color: var(--ink); } }
+.hero-top { text-align: center; max-width: 860px; margin: 24px auto 0; }
+.hero h1 { font-weight: 400; font-size: clamp(44px, 4.6vw, 84px); line-height: 1.05; letter-spacing: -0.02em; }
+.hero-sub { margin-top: 20px; color: var(--ink-2); }
+.hero-ctas { margin-top: 32px; display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.hero-expand { position: relative; }
+.hero-stage .crumbs { position: absolute; top: 20px; left: var(--pad); z-index: 3; color: var(--hs, var(--ink-2)); }
+.hero-stage .hero-top { position: absolute; left: 0; right: 0; top: clamp(40px, 6.5vh, 64px); width: min(100%, 1120px); max-width: none; margin: 0 auto; z-index: 3; color: var(--hc, var(--ink)); }
+.hero-stage .hero-top h1 { font-size: clamp(40px, min(5vw, 8.5vh), 84px); }
+@media (min-width: 768px) { .hero-stage .hero-top h1 { white-space: nowrap; } }
+.hero-stage .hero-sub { margin-top: clamp(10px, 1.8vh, 20px); }
+.hero-stage .hero-ctas { margin-top: clamp(16px, 3vh, 32px); }
+.hero-stage .hero-sub { color: var(--hs, var(--ink-2)); }
+.hero-stage { position: sticky; top: 72px; height: calc(100svh - 72px); z-index: 0; }
+.cover-band { position: relative; background: var(--bg); }
+.cover-band .marquee { margin-top: 0; padding-block: 64px; }   /* equal space above and below the line */
+.stage-clip { position: absolute; inset: 0; overflow: hidden; background: var(--bg-2);
+  clip-path: inset(var(--ct, 0px) var(--cx, 0px) var(--cb, 0px) var(--cx, 0px) round var(--cr, 24px)); }
+.stage-media { position: absolute; inset: 0; transform-origin: 0 0; transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(var(--s, 1)); will-change: transform; }
+.stage-scrim { position: absolute; inset: 0; z-index: 2; opacity: var(--sp, 0); pointer-events: none;
+  background: linear-gradient(90deg, rgba(13,13,14,.82), rgba(13,13,14,.5) 45%, rgba(13,13,14,.2)), linear-gradient(180deg, rgba(13,13,14,.4), rgba(13,13,14,0) 30%, rgba(13,13,14,0) 60%, rgba(13,13,14,.7)); }
+.hero-stage .pager { position: absolute; left: 50%; translate: -50% 0; top: var(--py, 0px); margin: 0; width: fit-content; z-index: 3; color: #fff;
+  padding: 8px 16px; border-radius: 999px; background: rgba(13,13,14,.42); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.hero-stage .pager-bar { background: rgba(255,255,255,.3); }
+.hero-stage .pager-bar i { background: var(--yellow); }
+.hero-photo .slide, .stage-media .slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--pos, 50% 50%); opacity: 0; transform: scale(1.06); transition: opacity .9s var(--ease-out), transform 6.5s linear; }
+.stage-media .slide.is-on { opacity: 1; transform: scale(1); z-index: 1; }
+.stage-media .slide.was-on { z-index: 0; opacity: 1; transform: scale(1); transition: none; }
+.pager { margin-top: 20px; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.pager-bar { width: 96px; height: 2px; background: #e3e3e6; border-radius: 2px; overflow: hidden; }
+.pager-bar i { display: block; height: 100%; width: 100%; background: var(--ink); transform-origin: left; transform: scaleX(0); }
+.pager-bar i.run { animation: pager 6s linear forwards; }
+.pager.paused .pager-bar i.run { animation-play-state: paused; }
+@keyframes pager { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.marquee { margin-top: 56px; padding-block: 28px 56px; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.marquee-row { display: flex; width: max-content; animation: marquee 30s linear infinite; }
+.marquee:hover .marquee-row { animation-play-state: paused; }
+.marquee-set { display: flex; align-items: center; gap: 24px; padding-right: 24px; font-size: clamp(22px, 1.2vw + 10px, 32px); font-weight: 600; white-space: nowrap; }
+.marquee-set svg { width: 24px; height: 24px; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* hero entrance (first screen only) */
+.js .enter { opacity: 0; transform: translateY(20px); animation: enter .9s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+.js .enter-photo { opacity: 0; transform: translateY(36px) scale(.97); animation: enterPhoto 1.2s var(--ease-out) forwards; animation-delay: var(--d, 0s); }
+/* hold the intro until the font is in and the layout is measured, so nothing jumps */
+.js .hero:not(.ready) .enter, .js .hero:not(.ready) .enter-photo, .js .hero:not(.ready) .pager-bar i.run { animation-play-state: paused; }
+@keyframes enter { to { opacity: 1; transform: none; } }
+@keyframes enterPhoto { to { opacity: 1; transform: none; } }
+
+/* ---------- our journey ---------- */
+.journey { background: var(--bg-2); position: relative; padding-top: 76px; }
+.journey-pin { position: sticky; top: 72px; height: calc(100svh - 72px); display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden; padding-block: 24px; }
+.journey-head { margin-bottom: clamp(24px, 3vh, 48px); }
+.journey-head h2 { margin-top: 16px; max-width: 640px; }
+.journey {
+  /* card height = the room left between the heading and the timeline; width follows the
+     520:720 shape but never drops under 300px, so short laptop screens get wider, shorter cards */
+  --ch: max(320px, calc(100svh - 72px - 340px));
+  --cw: min(520px, 82vw, max(300px, calc(var(--ch) * 0.7222)));
+  --gap: 24px;
+  --pitch: calc(var(--cw) + var(--gap));
+}
+.track { display: flex; gap: var(--gap); padding-left: var(--pad); will-change: transform; }
+.card { position: relative; flex: none; width: var(--cw); height: min(var(--ch), calc(var(--cw) * 1.3846)); border-radius: var(--r-card); overflow: hidden; padding: calc(var(--cw) * .077); display: flex; flex-direction: column; justify-content: space-between; transform-origin: left center; font-size: calc(var(--cw) / 520 * 16px); }
+.card { container-type: size; }
+/* short screens: cards drop secondary content instead of clipping it */
+/* thresholds compare the card's content box (its height minus the inner padding) */
+@container (max-height: 440px) {
+  .card p { display: none; }
+  .card .rows { --slots: 2; }
+  .slot { display: none; }
+}
+@container (max-height: 360px) {
+  .card .award, .card .rows { display: none; }
+  .c-yellow .big { font-size: 3.4em; }
+}
+.journey-head h2 { font-size: clamp(28px, min(calc(2.5vw + 12px), 5.6vh), 48px); }
+.card::before { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; background: var(--bg-2); opacity: calc(var(--mute, 0) * .62); }
+.card .ov { display: flex; justify-content: space-between; font-size: max(11px, .75em); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.card .date { font-weight: 900; font-size: 3em; line-height: 1.08; font-variant-numeric: tabular-nums; }
+.card h3 { font-weight: 600; font-size: 2.25em; line-height: 1.1; letter-spacing: -0.01em; margin-top: .45em; text-wrap: balance; }
+.card p { margin-top: .8em; font-size: max(12px, 1.125em); line-height: 1.45; text-wrap: pretty; }
+.c-photo { color: #fff; }
+.c-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; }
+.c-photo::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(13,13,14,0) 40%, rgba(13,13,14,.82) 100%); }
+.c-photo { isolation: isolate; }
+.c-photo p { color: rgba(255,255,255,.85); }
+.c-gray { background: var(--card-gray); }
+.c-gray p { color: var(--ink-2); }
+/* looping stack: JS moves rows through slots (1 / .6 / .3 opacity), the top one exits upward */
+.rows { --slots: 3; position: relative; flex: 0 0 auto; min-height: 0; overflow: hidden; margin-top: 1em; }
+.rows span { position: absolute; left: 0; right: 0; top: 0; display: block; padding: .9em 1.1em; background: #fff; border-radius: 1em; font-size: max(11px, 1.05em); font-weight: 600;
+  transition: transform .7s var(--ease-in-out), opacity .7s var(--ease-out); }
+.c-dark { background: var(--ink); color: #fff; }
+.c-dark p { color: rgba(255,255,255,.8); }
+.c-dark .ov { color: rgba(255,255,255,.5); }
+.redcore { width: 54%; }
+.award { position: relative; flex: 1 1 0; min-height: 0; display: flex; align-items: center; justify-content: center; margin-block: 1em; }
+.award img { height: 100%; max-height: calc(var(--cw) * .52); width: auto !important; object-fit: contain; }
+.award::before { content: ""; position: absolute; width: 55%; aspect-ratio: 1; border-radius: 50%; background: var(--yellow); filter: blur(calc(var(--cw) * .09)); opacity: .55; }
+.award img { position: relative; width: 52%; }
+.c-yellow { background: var(--yellow); }
+.c-yellow .big { font-weight: 900; font-size: 6em; line-height: 1; letter-spacing: -0.02em; margin-block: auto; }
+.slot { margin-block: auto 1.5em; aspect-ratio: 440 / 260; border: 1.5px dashed #a9a9ae; border-radius: 1em; display: grid; place-items: center; font-size: max(11px, .8em); color: var(--ink-2); }
+.c-soon { background: #fff; border: 1.5px dashed #b9b9be; }
+.c-soon p { color: var(--ink-2); }
+.c-soon .ov { color: var(--ink-2); }
+
+.timeline { position: relative; margin-top: clamp(24px, 3vh, 48px); padding-left: var(--pad); will-change: transform; }
+.axis { position: relative; height: 30px; }
+.axis::before { content: ""; position: absolute; left: 0; width: calc(var(--pitch) * 8); top: 14.5px; height: 1px; background: var(--line); }
+.axis .prog { position: absolute; left: calc(var(--cw) / 2); top: 14px; height: 2px; background: var(--ink); width: 0; }
+.steps { display: flex; }
+.step { flex: none; width: var(--pitch); display: flex; flex-direction: column; align-items: center; padding-right: var(--gap); text-align: center; }
+.step .dot-wrap { position: relative; height: 0; width: 0; }
+.step .stem { width: 1px; height: 26px; background: var(--line); margin-top: -15px; transition: background-color .35s var(--ease-out); }
+.step .pill { margin-top: 0; min-width: 96px; height: 32px; padding: 0 18px; border-radius: 999px; background: #fff; border: 1px solid #e3e3e6; display: inline-grid; place-items: center; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; transition: background-color .35s var(--ease-out), border-color .35s var(--ease-out); }
+.step .name { margin-top: 18px; font-size: 20px; font-weight: 600; color: var(--ink); transition: color .35s var(--ease-out); }
+.dots { position: absolute; inset: 0; }
+.dot { position: absolute; top: 15px; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--bg-2); border: 1.5px solid var(--line); }
+/* the stem belongs to the dot, so it always leaves from the dot's exact centre down to the date pill */
+.dot::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; margin-left: -.5px; height: var(--stem, 19px); background: var(--line); transition: background-color .35s var(--ease-out); }
+.dot.is-active::after { background: var(--yellow); }
+.step .stem { visibility: hidden; }
+/* "coming soon": an even dashed ring drawn in SVG, with an opaque fill so the axis line can't show through */
+.dot.soon { border: 0; background: none; }
+.dot.soon svg { display: block; width: 14px; height: 14px; }
+.halo { position: absolute; top: 15px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--yellow); transition: left .45s var(--ease-in-out); }
+.step:not(.is-on) .name { color: rgba(13,13,14,.58); }
+.step:not(.is-on) .pill { color: rgba(13,13,14,.72); }
+.step .pill, .step .stem, .dot::after { transition: background-color .35s var(--ease-out), border-color .35s var(--ease-out), color .35s var(--ease-out); }
+.step.is-active .pill { background: var(--yellow); border-color: var(--yellow); color: var(--ink); }
+.step.is-active .stem { background: var(--yellow); }
+
+/* ---------- who we are ---------- */
+.who { position: relative; color: #fff; isolation: isolate; overflow: hidden; padding-block: clamp(72px, 7vw, 100px); background: var(--ink); }
+.who-bg { position: absolute; inset: 0; z-index: -2; }
+.who-bg { background: var(--ink) url("assets/who-poster.jpg") center / cover no-repeat; }
+.who-bg video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.who::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, rgba(13,13,14,.85), rgba(13,13,14,.55) 45%, rgba(13,13,14,.15)), linear-gradient(180deg, rgba(13,13,14,.45), rgba(13,13,14,0) 30%, rgba(13,13,14,0) 60%, var(--ink)); }
+.who-intro { max-width: 720px; }
+.who-intro h2 { margin-top: 16px; }
+.who-intro .lead { margin-top: 24px; color: rgba(255,255,255,.85); max-width: 66ch; }
+.who-intro .btn { margin-top: 32px; }
+.who-bottom { margin-top: clamp(64px, 8vw, 120px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: end; }
+.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.value { padding: 24px; border-radius: var(--r-card); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
+/* hover zoom uses the `scale` property so it never fights the scroll-reveal `transform` */
+.js .value[data-reveal], .value { transition: opacity .7s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s), scale .25s var(--ease-out), background-color .25s var(--ease-out); }
+.value svg { transition: scale .25s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .value:hover { scale: 1.03; background: rgba(255,255,255,.14); }
+  .value:hover svg { scale: 1.12; }
+}
+.value svg { width: 24px; height: 24px; color: var(--yellow); }
+.value h3 { margin-top: 20px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.value p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.8); }
+.svc .label { margin-bottom: 24px; }
+.svc-list { position: relative; list-style: none; padding: 0 0 0 28px; }
+.svc-list button { display: block; text-align: left; font-size: clamp(26px, 1.6vw + 8px, 48px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: rgba(255,255,255,.5); padding-block: 4px; transition: color .35s var(--ease-out); }
+.svc-list button[aria-selected="true"] { color: #fff; }
+@media (hover: hover) { .svc-list button:hover { color: rgba(255,255,255,.8); } }
+.svc-bar { position: absolute; left: 0; top: 0; width: 6px; border-radius: 3px; background: var(--yellow); transition: transform .45s var(--ease-in-out), height .45s var(--ease-in-out); }
+.story { margin-top: 32px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.story i { height: 2px; background: rgba(255,255,255,.2); border-radius: 2px; overflow: hidden; }
+.story i b { display: block; height: 100%; background: var(--yellow); transform: scaleX(0); transform-origin: left; }
+.story i.done b { transform: scaleX(1); }
+.story i.run b { animation: fillbar var(--cycle, 3.5s) linear forwards; }
+.story.paused i.run b { animation-play-state: paused; }
+@keyframes fillbar { to { transform: scaleX(1); } }
+
+/* ---------- team ---------- */
+.team { background: var(--yellow); position: relative; overflow: hidden; padding-top: clamp(64px, 5.2vw, 100px); }
+.team-top { display: grid; grid-template-columns: 1fr minmax(0, 720px); gap: 48px; align-items: start; }
+.team-top h2 { margin-top: 24px; font-weight: 900; font-size: clamp(48px, 5vw, 96px); line-height: 1; letter-spacing: -0.02em; }
+.roles { margin-top: 32px; display: flex; flex-wrap: wrap; gap: 8px; }
+.roles span { height: 44px; padding: 0 20px; display: inline-flex; align-items: center; border: 1.5px solid var(--ink); border-radius: 999px; font-weight: 600; font-size: 15px; transition: background-color .2s var(--ease-out), color .2s var(--ease-out); }
+@media (hover: hover) { .roles span:hover { background: var(--ink); color: var(--yellow); } }
+.stage { position: relative; margin-top: clamp(24px, 2vw, 40px); height: calc(100vw * 520 / 1920); min-height: 220px; }
+.big-num { position: absolute; left: var(--pad); top: 0; font-weight: 900; font-size: calc(100vw * 440 / 1920); line-height: .9; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.num-cap { position: absolute; top: calc(100vw * 70 / 1920); left: calc(var(--pad) + 100vw * 960 / 1920); font-size: clamp(14px, .9vw, 18px); font-weight: 600; line-height: 1.4; }
+/* bottom: -4px hides the cut-outs' soft bottom edge under the section clip (no yellow hairline above the footer) */
+.lineup { position: absolute; left: 0; right: 0; bottom: -4px; display: flex; align-items: flex-end; }
+.lineup img { width: calc(var(--w) / 1920 * 100%); height: auto; margin-left: -2.95%; position: relative; z-index: var(--z); }
+.lineup img:first-child { margin-left: 0; }
+.js .team .lineup img { transform: translateY(24px); opacity: 0; transition: transform .7s var(--ease-out), opacity .7s var(--ease-out); transition-delay: calc(var(--i) * 50ms); }
+.js .team.in .lineup img { transform: none; opacity: 1; }
+
+/* the team block pins by its bottom edge (top = screen height − its height, set in JS on resize)
+   and the footer scrolls over it; pure CSS sticky, so it never lags the scroll */
+.team { position: sticky; top: var(--team-top, 0px); z-index: 1; }
+/* ---------- footer ---------- */
+.footer { position: relative; z-index: 2; color: #fff; background: var(--ink); isolation: isolate; overflow: hidden; padding-top: clamp(64px, 5vw, 96px); }
+/* the background is taller than the footer so its parallax drift never opens a gap at the top */
+.footer-bg { position: absolute; inset: -16% 0 0; z-index: -1; will-change: transform; }
+.footer-bg img { width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.foot-grid { display: grid; grid-template-columns: 1fr minmax(0, 400px); gap: 64px; }
+.foot-nav { display: grid; gap: 4px; }
+.foot-nav a { font-size: clamp(22px, 1.2vw + 8px, 32px); line-height: 1.6; text-transform: uppercase; width: fit-content; transition: color .2s var(--ease-out); }
+@media (hover: hover) { .foot-nav a:hover { color: var(--yellow); } }
+.social { margin-top: 40px; width: fit-content; padding: 20px; border-radius: 20px; background: rgba(255,255,255,.08); text-align: center; }
+.social p { font-size: 15px; }
+.social div { margin-top: 12px; display: flex; gap: 8px; }
+.social a { width: 44px; height: 44px; border-radius: 50%; background: #fff; display: grid; place-items: center; transition: background-color .2s var(--ease-out); }
+@media (hover: hover) { .social a:hover { background: var(--yellow); } }
+.addr { margin-top: 40px; font-size: 14px; line-height: 1.6; text-transform: uppercase; max-width: 34ch; }
+.phone { margin-top: 28px; display: block; font-size: 14px; width: fit-content; transition: color .2s var(--ease-out); }
+@media (hover: hover) { .phone:hover { color: var(--yellow); } }
+.contact h2 { margin-top: 12px; font-size: clamp(26px, 1vw + 16px, 36px); font-weight: 600; line-height: 1.15; }
+.contact > p { margin-top: 12px; font-size: 14px; color: rgba(255,255,255,.7); }
+.form { margin-top: 24px; display: grid; gap: 8px; }
+.field { display: block; padding: 10px 14px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); transition: background-color .2s var(--ease-out); }
+.field:focus-within { background: rgba(255,255,255,.1); }
+.field span { display: block; font-size: 11px; color: rgba(255,255,255,.7); }
+.field input, .field select, .field textarea { width: 100%; background: none; border: 0; outline: 0; color: #fff; font: inherit; font-size: 16px; padding: 2px 0; }
+.field select { appearance: none; }
+.field select option { color: var(--ink); }
+.field textarea { resize: vertical; min-height: 64px; }
+.field input::placeholder, .field textarea::placeholder { color: rgba(255,255,255,.4); }
+.field.err { border-color: #ff6b6b; }
+.err-msg { display: none; margin-top: 4px; font-size: 12px; color: #ff9b9b; }
+.field.err + .err-msg { display: block; }
+.check { display: flex; gap: 10px; align-items: center; font-size: 13px; margin-top: 8px; cursor: pointer; }
+.check input { width: 18px; height: 18px; accent-color: var(--yellow); }
+.form .btn { margin-top: 16px; justify-content: center; width: 100%; }
+.form-ok { display: none; padding: 14px; border-radius: 12px; background: rgba(255,230,8,.12); color: var(--yellow); font-size: 14px; }
+.foot-bar { margin-block: 56px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 20px; border-radius: 16px; background: rgba(255,255,255,.06); font-size: 12px; }
+.foot-bar nav { display: flex; gap: 16px; }
+.foot-bar a { transition: color .2s var(--ease-out); }
+@media (hover: hover) { .foot-bar a:hover { color: var(--yellow); } }
+.foot-bar small { color: rgba(255,255,255,.7); font-size: 12px; }
+
+/* ---------- scroll reveal (content stays visible without JS) ---------- */
+.js [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); transition-delay: var(--d, 0s); }
+.js [data-reveal].in { opacity: 1; transform: none; }
+
+.js .btn[data-reveal] { transition: opacity .7s var(--ease-out), transform .7s var(--ease-out), background-color .2s var(--ease-out); }
+
+/* ---------- headings: words rise out of a mask ---------- */
+.split-w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: .08em; margin-bottom: -.08em; }
+.split-w > span { display: inline-block; }
+.js [data-split]:not(.in) .split-w > span { transform: translateY(105%); }
+.js [data-split] .split-w > span { transition: transform .9s var(--ease-out); transition-delay: calc(var(--w) * 45ms + .1s); }
+/* footer menu: each line rises in turn */
+.js .foot-nav [data-split] .split-w > span { transition-delay: calc(var(--n) * 70ms + var(--w) * 45ms + .15s); }
+
+/* ---------- Our Journey entrance: cards, line, dots, dates ---------- */
+.axis::before { transform-origin: left; transition: transform 1.6s var(--ease-out) .4s; }
+.js .journey:not(.revealed) .axis::before { transform: scaleX(0); }
+.js .journey:not(.revealed) .card, .js .journey:not(.revealed) .step,
+.js .journey:not(.revealed) .dot, .js .journey:not(.revealed) .halo { opacity: 0 !important; }
+.journey.revealed .card { animation: jCard 1.1s var(--ease-out) both; animation-delay: calc(.15s + var(--i) * 90ms); }
+.journey.revealed .step { animation: jStep .8s var(--ease-out) both; animation-delay: calc(.55s + var(--i) * 90ms); }
+.journey.revealed .dot, .journey.revealed .halo { animation: jDot .6s var(--ease-out) both; animation-delay: calc(.5s + var(--i) * 90ms); }
+@keyframes jCard { from { opacity: 0; translate: 0 72px; scale: .94; } }
+@keyframes jStep { from { opacity: 0; translate: 0 16px; } }
+@keyframes jDot { from { opacity: 0; scale: .2; } }
+
+/* ---------- Who we are: rises as a rounded card that opens to full width ---------- */
+.who-bg { inset: -14% 0; will-change: transform; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+  .nav { display: none; }
+  .site-header .wrap { grid-template-columns: 1fr auto; }
+  .who-bottom { grid-template-columns: 1fr; }
+  .team-top { grid-template-columns: 1fr; }
+  .foot-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .signin, .lang { display: none; }
+  .journey { height: auto !important; padding-top: 0; }
+  .journey-pin { position: static; height: auto; padding-block: 64px; }
+  .journey { --cw: 82vw; }
+  .track-viewport { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .track { transform: none !important; padding-right: var(--pad); }
+  .card { scroll-snap-align: start; scroll-margin-left: var(--pad); opacity: 1 !important; transform: none !important; }
+  .timeline { display: none; }
+  .values { grid-template-columns: 1fr; }
+  .num-cap { display: none; }
+  .stage { height: 56vw; }
+  .foot-bar { flex-direction: column; align-items: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-row, .pager-bar i { animation: none; }
+  .js .enter, .js .enter-photo { animation: none; opacity: 1; transform: none; }
+  .js [data-reveal] { transform: none; transition: opacity .3s linear; }
+  .js .team .lineup img { transform: none; transition: opacity .3s linear; }
+  .card, .halo, .svc-bar { transition: none; }
+  .stage-media .slide { transform: none; transition: opacity .3s linear; }
+  .js [data-split] .split-w > span { transform: none !important; transition: none; }
+  .journey.revealed .card, .journey.revealed .step, .journey.revealed .dot, .journey.revealed .halo { animation: none; }
+  .axis::before { transition: none; }
+}
+</style>
+<script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="mr.Booster home">
+      <svg viewBox="0 0 192 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M93.9787 10.9339C92.3179 9.95486 90.4037 9.45073 88.2322 9.45073C86.6116 9.45073 85.1156 9.75487 83.7484 10.3382C82.3932 10.9339 81.2189 11.7297 80.2377 12.7338C79.2565 13.7379 78.5005 14.892 77.9657 16.1877C77.4308 17.4834 77.1614 18.8458 77.1614 20.2749C77.1614 22.2331 77.6198 24.0329 78.5648 25.6744C79.4978 27.316 80.8007 28.6242 82.4736 29.62C84.1344 30.5991 86.0647 31.0907 88.2362 31.0907C89.8729 31.0907 91.3528 30.799 92.708 30.2158C94.0471 29.62 95.2253 28.8242 96.2066 27.8201C97.2038 26.816 97.9679 25.6619 98.5068 24.3537C99.0416 23.058 99.311 21.6956 99.311 20.279C99.311 18.3209 98.8365 16.521 97.8915 14.8795C96.9585 13.2379 95.6556 11.9297 93.9827 10.9339H93.9787Z" fill="#0D0D0E"/><path d="M48.7302 24.7682C48.2034 24.4601 47.5922 24.304 46.9005 24.304C46.3858 24.304 45.9072 24.3984 45.4729 24.5833C45.0426 24.7682 44.6686 25.0188 44.355 25.3351C44.0413 25.6514 43.804 26.0129 43.6311 26.4196C43.4622 26.8264 43.3738 27.2536 43.3738 27.7014C43.3738 28.3176 43.5185 28.8804 43.8201 29.3939C44.1177 29.9075 44.5319 30.3183 45.0627 30.6305C45.5895 30.9386 46.2048 31.0906 46.8965 31.0906C47.4152 31.0906 47.8857 31.0002 48.32 30.8154C48.7463 30.6305 49.1203 30.3799 49.434 30.0636C49.7516 29.7472 49.9929 29.3857 50.1658 28.9749C50.3347 28.5682 50.4232 28.141 50.4232 27.6973C50.4232 27.0811 50.2744 26.5182 49.9728 26.0047C49.6752 25.4912 49.261 25.0804 48.7302 24.7682Z" fill="#0D0D0E"/><path d="M121.765 14.8795C120.832 13.2379 119.529 11.9297 117.856 10.9339C116.195 9.95486 114.281 9.45073 112.094 9.45073C110.485 9.45073 108.989 9.75487 107.622 10.3382C106.267 10.9339 105.092 11.7297 104.111 12.7338C103.13 13.7379 102.374 14.892 101.823 16.1877C101.3 17.4834 101.031 18.8458 101.031 20.2749C101.031 22.233 101.489 24.0329 102.434 25.6744C103.367 27.316 104.67 28.6242 106.343 29.62C108.004 30.5991 109.918 31.0907 112.09 31.0907C113.738 31.0907 115.218 30.799 116.573 30.2157C117.912 29.62 119.091 28.8242 120.072 27.8201C121.069 26.816 121.833 25.6619 122.372 24.3537C122.895 23.058 123.176 21.6956 123.176 20.279C123.176 18.3209 122.706 16.521 121.757 14.8795H121.765Z" fill="#0D0D0E"/><path d="M27.3171 10.0404C26.4324 9.65428 25.4552 9.44065 24.4298 9.44065C22.4834 9.44065 20.714 10.2089 19.395 11.4701C19.0653 11.7823 18.7677 12.1274 18.4983 12.4971C17.7221 11.4249 16.6726 10.5704 15.4541 10.0404C14.5694 9.65428 13.5922 9.44065 12.5668 9.44065C10.3349 9.44065 8.33226 10.4554 6.98108 12.0575V10.0404H0V30.1786H6.98108V18.7004C6.98108 17.1681 8.19554 15.9233 9.6955 15.9233C11.1955 15.9233 12.4099 17.164 12.4099 18.7004V30.1786H19.391V18.7004C19.391 17.1681 20.6055 15.9233 22.1054 15.9233C23.6054 15.9233 24.8198 17.164 24.8198 18.7004V30.1786H31.8009V16.975C31.8009 13.861 29.9511 11.1866 27.3091 10.0404H27.3171Z" fill="#0D0D0E"/><path d="M175.552 13.07C174.666 11.9173 173.538 11.0252 172.182 10.3979C170.815 9.75431 169.26 9.44066 167.497 9.44066C165.926 9.44066 164.483 9.70135 163.179 10.2268C161.863 10.7523 160.723 11.4855 159.758 12.4427C158.797 13.3878 158.051 14.5161 157.517 15.8277C156.987 17.123 156.923 18.9438 156.923 20.4958C156.923 22.618 157.381 24.4673 158.29 26.06C159.192 27.6364 160.456 28.8788 162.09 29.7586C163.725 30.6507 165.639 31.0906 167.816 31.0906C168.805 31.0906 169.842 30.9888 170.942 30.7688C172.047 30.5489 173.083 30.2515 174.06 29.8767C175.021 29.5142 175.807 29.0987 176.401 28.6344L174.252 23.5712C173.267 24.2229 172.25 24.7036 171.225 24.9969C170.201 25.3024 169.156 25.5875 167.98 25.5875C167.055 25.5875 166.524 25.4408 165.834 25.1598C165.141 24.8665 164.598 24.4836 164.188 23.9785C163.793 23.4734 163.57 23.1109 163.534 22.4632H177.581C177.924 20.6628 177.717 18.6302 177.39 17.0986C177.047 15.5629 176.441 14.2146 175.552 13.07ZM163.61 17.7788C163.701 16.9234 164.104 16.2391 164.826 15.734C165.535 15.2167 166.437 14.9723 167.513 14.9723C168.59 14.9723 169.423 15.2167 170.069 15.734C170.703 16.2391 171.034 16.9234 171.046 17.7788H163.61Z" fill="#0D0D0E"/><path d="M150.525 22.747V15.6147H155.966V10.0153H150.521L150.522 0.909302H143.476L143.484 22.747C143.484 27.3481 147.152 31.0906 151.655 31.0906C153.702 31.0906 155.252 30.8273 156.801 30.0369L154.787 24.6622C153.237 25.2945 150.55 25.2242 150.525 22.747Z" fill="#0D0D0E"/><path d="M44.4706 9.37436C38.0693 9.37437 34.0874 13.2507 34.0874 19.7105L34.0876 30.1786H40.9239L40.9238 19.7105C40.9238 17.7139 42.5162 15.857 44.4706 15.8529C44.8977 15.8529 45.0526 15.99 45.0526 15.99L46.7927 9.82488C46.018 9.50873 45.2894 9.37436 44.4706 9.37436Z" fill="#0D0D0E"/><path d="M189.678 9.37436C183.277 9.37437 179.295 13.2507 179.295 19.7105L179.295 30.1786H186.131L186.131 19.7105C186.131 17.7139 187.724 15.857 189.678 15.8529C190.105 15.8529 190.26 15.99 190.26 15.99L192 9.82488C191.225 9.50873 190.497 9.37436 189.678 9.37436Z" fill="#0D0D0E"/><path d="M70.7209 14.3901C71.3302 13.9128 71.5164 13.7008 72.1049 13.1224C72.689 12.5527 73.1427 11.7082 73.4691 10.9676C73.8127 10.2183 73.9759 9.24549 73.9759 8.38222C73.9759 5.91949 73.0911 4.06587 71.3302 2.8126C69.5563 1.57685 67.8002 0.950212 64.828 0.950212H53.3V30.1787H65.0041C67.229 30.1787 69.1403 29.8281 70.7466 29.1182C72.3444 28.4083 73.5857 27.4092 74.4576 26.1121C75.3338 24.8194 75.7676 23.2725 75.7676 21.4934C75.7676 19.7143 75.3037 18.2068 74.3931 16.9141C73.4654 15.6039 72.2499 14.9597 70.7209 14.3944V14.3901ZM60.8293 6.68635H63.7242C64.8838 6.68635 65.7686 6.9186 66.3828 7.38749C66.997 7.85637 67.2977 8.51806 67.2977 9.39448C67.2977 9.98606 67.1602 10.49 66.8725 10.9063C66.6019 11.3226 66.2067 11.6469 65.687 11.866C65.1845 12.0895 64.5703 12.199 63.8444 12.199H60.8293V6.68635ZM66.9154 23.5004C66.2583 23.9605 65.279 24.2015 63.9819 24.2015H60.8293V18.339H64.2954C65.4809 18.339 66.3828 18.5801 66.997 19.0752C67.6112 19.5573 67.9119 20.5863 67.9119 21.4496C67.9119 22.3129 67.5855 23.0271 66.9154 23.496V23.5004Z" fill="#0D0D0E"/><path d="M134.073 17.4762C133.236 17.281 132.218 17.1016 131.461 16.8014C131.083 16.6101 130.919 16.4615 130.929 16.0702C130.954 15.1024 132.28 15.0962 132.949 15.0603C135.29 15.0479 136.816 15.4962 138.825 16.5672L140.289 11.1617C135.907 9.04305 128.744 8.22749 125.285 12.4511C123.465 14.6821 123.71 18.7192 125.893 20.5036C127.152 21.6249 129.745 22.4516 132.373 22.9661C133.643 23.2222 133.823 23.3383 134.24 23.5223C134.657 23.7023 134.899 23.9807 134.889 24.3761C134.849 25.3559 133.485 25.4559 132.459 25.437C130.209 25.3859 127.641 24.329 125.681 23.0078L123.535 27.942C125.724 29.7884 129.554 31.0559 133.14 31.064C137.451 31.0748 141.415 29.2055 141.76 24.3927C141.944 19.4479 136.529 18.0397 134.066 17.4719L134.073 17.4762Z" fill="#0D0D0E"/></svg>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#top" aria-current="page">About Us</a>
+      <a href="#">Service</a>
+      <a href="#">Blog</a>
+      <a href="#">Events</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="head-actions">
+      <button class="lang" type="button" aria-label="Language: English">EN <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+      <a class="signin" href="#">Sign In</a>
+      <a class="btn btn-primary btn-sm" href="#contact">Request a Call</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" id="hero" data-od-id="hero">
+    <!-- scroll-driven expand: the photo window grows to full screen under the headline,
+         the image zooms, a dark scrim fades in and the headline turns white.
+         The whole first screen (crumbs, headline, photo, pager) fits one viewport. -->
+    <div class="hero-expand" id="heroExpand">
+      <div class="hero-stage" id="heroStage">
+      <nav class="crumbs enter" aria-label="Breadcrumbs"><a href="#">Home</a><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6l-6 6"/></svg><span aria-current="page">About Us</span></nav>
+      <div class="hero-top wrap" id="heroTop">
+        <h1 data-split class="manual" id="heroH1">We are mr.Booster</h1>
+        <p class="hero-sub lead enter" style="--d:.2s">Full-cycle marketing. Full-impact results. Boost your brand with us.</p>
+        <div class="hero-ctas enter" style="--d:.3s">
+          <a class="btn btn-primary" href="#contact">Discuss your project <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></svg></a>
+          <a class="btn btn-ghost" href="#journey">Our journey <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></svg></a>
+        </div>
+      </div>
+        <div class="stage-clip enter-photo" style="--d:.35s" id="slider" aria-roledescription="carousel" aria-label="mr.Booster at events">
+          <div class="stage-media" id="stageMedia">
+            <img class="slide is-on" src="assets/hero-team-booth.jpg?v=3" width="2400" height="1800" alt="The mr.Booster team in yellow sunglasses at the stand" fetchpriority="high" style="--pos:50% 28%">
+            <img class="slide" src="assets/hero-guests.jpg?v=3" width="2400" height="1593" alt="Guests with mr.Booster merch at the Bubbles &amp; Business Boosts stand" style="--pos:50% 32%">
+            <img class="slide" src="assets/hero-stand.jpg?v=3" width="2400" height="1752" alt="The mr.Booster stand: a glowing yellow ring and the full-cycle marketing agency sign" style="--pos:50% 30%">
+            <img class="slide" src="assets/hero-team.png" width="960" height="540" alt="The mr.Booster team at an industry event" style="--pos:50% 50%">
+          </div>
+          <div class="stage-scrim" id="stageScrim" aria-hidden="true"></div>
+        </div>
+        <div class="pager enter" style="--d:.8s" id="heroPager">
+          <span id="slCount" aria-live="polite">01 / 04</span><span class="pager-bar"><i id="slBar"></i></span>
+        </div>
+      </div>
+    </div>
+    <!-- the white band slides up over the pinned first screen together with Our Journey -->
+    <div class="cover-band" id="coverBand">
+    <div class="marquee enter" style="--d:.9s" aria-label="Services">
+      <div class="marquee-row">
+        <div class="marquee-set">
+          <span>Paid Media &amp; Acquisition</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg>
+          <span>Retargeting</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg>
+          <span>SEO &amp; Brand Protection</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg>
+          <span>Creative Production</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg>
+        </div>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="journey" id="journey" data-od-id="journey">
+    <div class="journey-pin">
+      <div class="journey-head wrap">
+        <span class="label" data-reveal>Our journey</span>
+        <h2 class="h-display" data-split>From 10 People to Award-Winning Agency</h2>
+      </div>
+      <div class="track-viewport">
+        <div class="track" id="track">
+          <article class="card c-photo">
+            <img src="assets/founded.png" width="520" height="720" alt="">
+            <div class="ov"><span>Founded</span></div>
+            <div><div class="date">11 / 2024</div><h3>mr.Booster was created</h3><p>We started with SEO and display advertising as a small team of 10.</p></div>
+          </article>
+          <article class="card c-gray">
+            <div><div class="ov"><span>Scaling</span></div><div class="date" style="margin-top:1em">2025</div><h3>Expanding in-house expertise</h3><p>As our clients' needs evolved, we built in-house teams covering every stage of the campaign funnel.</p></div>
+            <div class="rows" id="rowsLoop" aria-label="In-house teams"><span>Paid Media &amp; Acquisition</span><span>Retargeting</span><span>SEO &amp; Brand Protection</span><span>Creative Production</span></div>
+          </article>
+          <article class="card c-dark">
+            <div class="ov"><span>Partnership</span></div>
+            <svg class="redcore" viewBox="0 0 280 44" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RedCore"><path d="M69.8107 10.1325V0.632385H40.2969V42.622H69.8107V33.122H51.2714V26.4091H67.2684V16.8454H51.2714V10.1325H69.8107Z" fill="white"/><path d="M108.432 6.55395C106.654 4.67584 104.526 3.2194 102.046 2.18422C99.5657 1.14967 96.7959 0.632385 93.7375 0.632385H74.6406V42.622H93.7997C96.8581 42.622 99.617 42.1053 102.077 41.0702C104.536 40.0364 106.644 38.5798 108.401 36.7004C110.158 34.8223 111.522 32.5945 112.494 30.019C113.464 27.4441 113.95 24.6357 113.95 21.5957C113.95 18.556 113.475 15.7593 112.525 13.2039C111.573 10.6498 110.209 8.4333 108.432 6.55395ZM102.17 26.0921C101.756 27.4856 101.125 28.7104 100.279 29.7657C99.4313 30.8216 98.408 31.6557 97.2094 32.267C96.0101 32.8798 94.6255 33.1854 93.0555 33.1854H85.6148V10.1325H93.1177C94.6877 10.1325 96.0832 10.428 97.3024 11.0189C98.5217 11.6106 99.535 12.4233 100.341 13.457C101.147 14.4922 101.756 15.7056 102.17 17.0985C102.583 18.4923 102.79 19.9917 102.79 21.5957C102.79 23.1996 102.583 24.699 102.17 26.0921Z" fill="white"/><path d="M27.2831 28.1222C32.1195 25.8378 35.4769 20.8412 35.4769 15.0407C35.4769 7.08315 29.1617 0.632385 21.3713 0.632385H0V42.622H10.9746V29.4489H15.999L23.5615 42.622H35.8999L27.2831 28.1222ZM19.5002 19.9489H10.9746V10.1325H19.5002C22.154 10.1325 24.3053 12.3302 24.3053 15.0407C24.3053 17.7513 22.154 19.9489 19.5002 19.9489Z" fill="white"/><path d="M237.472 28.1222C242.307 25.8378 245.665 20.8412 245.665 15.0407C245.665 7.08315 239.35 0.632385 231.56 0.632385H210.188V42.622H221.163V29.4489H226.188L233.751 42.622H246.089L237.472 28.1222ZM229.689 19.9489H221.163V10.1325H229.689C232.342 10.1325 234.494 12.3302 234.494 15.0407C234.494 17.7513 232.342 19.9489 229.689 19.9489Z" fill="white"/><path d="M148.352 25.9663C146.788 30.1627 143.031 33.1229 138.637 33.1229C132.842 33.1229 128.144 27.9766 128.144 21.6282C128.144 15.2799 132.842 10.1336 138.637 10.1336C143.031 10.1336 146.788 13.0936 148.352 17.2896H160.045C158.015 7.42406 149.203 0 138.637 0C126.571 0 116.789 9.68335 116.789 21.6282C116.789 33.5731 126.571 43.2565 138.637 43.2565C149.203 43.2565 158.016 35.8322 160.045 25.9663H148.352Z" fill="white"/><path d="M279.998 10.1325V0.632385H250.484V42.622H279.998V33.122H261.46V26.4091H277.458V16.8454H261.46V10.1325H279.998Z" fill="white"/><path d="M184.285 0C172.219 0 162.438 9.68335 162.438 21.6282C162.438 33.5731 172.219 43.2565 184.285 43.2565C196.352 43.2565 206.134 33.5731 206.134 21.6282C206.134 9.68335 196.352 0 184.285 0ZM184.285 33.2785C177.986 33.2785 172.88 28.0626 172.88 21.6282C172.88 15.1939 177.986 9.97817 184.285 9.97817C190.585 9.97817 195.691 15.1941 195.691 21.6282C195.691 28.0626 190.585 33.2785 184.285 33.2785Z" fill="white"/><path d="M189.472 4.61194C180.271 4.61194 172.812 12.2305 172.812 21.6287C172.812 31.0267 180.271 38.6452 189.472 38.6452C198.672 38.6452 206.132 31.0267 206.132 21.6287C206.132 12.2305 198.672 4.61194 189.472 4.61194ZM184.283 33.2787C177.984 33.2787 172.878 28.0628 172.878 21.6287C172.878 15.1944 177.984 9.9784 184.283 9.9784C190.583 9.9784 195.689 15.1944 195.689 21.6287C195.689 28.0628 190.582 33.2787 184.283 33.2787Z" fill="#EF0000"/></svg>
+            <div><div class="date">09 / 2025</div><h3>Joining RedCore business group</h3><p>We became part of the RedCore group, expanding our access to new markets and partnerships.</p></div>
+          </article>
+          <article class="card c-dark">
+            <div class="ov"><span>First award</span><span>11 / 2025</span></div>
+            <div class="award"><img src="assets/award-europe.png" width="300" height="300" alt="SiGMA Central Europe award: Industry Rising Star 2025"></div>
+            <div><h3>Industry Rising Star by SiGMA</h3><p>SiGMA recognized mr.Booster as one of the fastest-growing agencies in iGaming.</p></div>
+          </article>
+          <article class="card c-yellow">
+            <div class="ov"><span>Growth</span><span>12 / 2025</span></div>
+            <div class="big">10 → 120</div>
+            <div><h3>Team grows to 120 people</h3><p>We grew from 10 people to 120 specialists in just 18 months.</p></div>
+          </article>
+          <article class="card c-gray">
+            <div class="ov"><span>Product</span></div>
+            <div class="slot">Retarg DSP screenshot</div>
+            <div><div class="date">01 / 2026</div><h3>Retarg DSP</h3><p>We launched a retargeting platform Retarg DSP, our first product built in-house.</p></div>
+          </article>
+          <article class="card c-dark">
+            <div class="ov"><span>Second award</span><span>01 / 2026</span></div>
+            <div class="award"><img src="assets/award-eurasia.png" width="300" height="300" alt="SiGMA Eurasia award: Best Marketing Campaign 2026"></div>
+            <div><h3>Best Marketing Campaign by SiGMA</h3><p>Our team was recognized for delivering an award-winning marketing campaign.</p></div>
+          </article>
+          <article class="card c-soon">
+            <div class="ov"><span>Coming soon</span></div>
+            <div><div class="date">2026</div><h3>BrandDuck: Revenue Protection Platform</h3><p>Next, we're launching BrandDuck, a platform that helps teams detect and reduce traffic leakage.</p></div>
+          </article>
+        </div>
+      </div>
+      <div class="timeline" id="timeline" aria-hidden="true">
+        <div class="axis"><span class="prog" id="prog"></span><div class="dots" id="dots"></div></div>
+        <div class="steps" id="steps">
+          <div class="step"><span class="stem"></span><span class="pill">11 / 2024</span><span class="name">Founded</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">2025</span><span class="name">Scaling</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">09 / 2025</span><span class="name">Partnership</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">11 / 2025</span><span class="name">First award</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">12 / 2025</span><span class="name">Growth</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">01 / 2026</span><span class="name">Product</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">01 / 2026</span><span class="name">Second award</span></div>
+          <div class="step"><span class="stem"></span><span class="pill">2026</span><span class="name">Coming soon</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="who dark" data-od-id="who-we-are">
+    <div class="who-bg" aria-hidden="true"><video id="whoVideo" src="assets/who-video.mp4" poster="assets/who-poster.jpg" autoplay muted playsinline preload="auto" width="1920" height="1080"></video></div>
+    <div class="wrap">
+      <div class="who-intro">
+        <span class="label" data-reveal>Who we are</span>
+        <h2 class="h-display" data-split>Your dedicated partner in marketing growth</h2>
+        <p class="lead" data-reveal style="--d:.35s">mr.Booster brings acquisition, retargeting, technical SEO &amp; Brand Protection, and creative production under one roof. This approach keeps all campaign stages connected.</p>
+        <a class="btn btn-primary" data-reveal style="--d:.5s" href="#">See more services <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></svg></a>
+      </div>
+      <div class="who-bottom">
+        <div class="svc" data-reveal>
+          <span class="label">One team, every stage</span>
+          <ul class="svc-list" role="tablist" aria-label="Services" id="svc">
+            <li><button role="tab" aria-selected="true">Paid Media &amp; Acquisition</button></li>
+            <li><button role="tab" aria-selected="false">Retargeting</button></li>
+            <li><button role="tab" aria-selected="false">SEO &amp; Brand Protection</button></li>
+            <li><button role="tab" aria-selected="false">Creative Production</button></li>
+            <span class="svc-bar" id="svcBar" aria-hidden="true"></span>
+          </ul>
+          <div class="story" id="story" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+        </div>
+        <div class="values">
+          <article class="value" data-reveal style="--d:0s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></svg>
+            <h3>Transparency</h3><p>We communicate openly and provide transparent reporting to keep you informed about the process, from planning to optimization.</p>
+          </article>
+          <article class="value" data-reveal style="--d:.06s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8l-4 4l4 4"/><path d="M17 8l4 4l-4 4"/><path d="M14 4l-4 16"/></svg>
+            <h3>Tech Development</h3><p>We bring new technologies into campaigns early and build our own tools when standard solutions fall short of market and client needs.</p>
+          </article>
+          <article class="value" data-reveal style="--d:.12s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M12 7a5 5 0 1 0 5 5"/><path d="M13 3.055a9 9 0 1 0 7.941 7.945"/><path d="M15 6v3h3l3 -3h-3v-3l-3 3"/><path d="M15 9l-3 3"/></svg>
+            <h3>Responsibility</h3><p>We take ownership of campaign outcomes, tracking performance and making adjustments when they can improve the result.</p>
+          </article>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+  <!-- outside <main> so its sticky range runs on into the footer: it stays pinned while the footer slides over -->
+  <section class="team on-yellow" id="team" data-od-id="team">
+    <div class="wrap team-top">
+      <div><span class="label" data-reveal>Our team</span><h2 data-split>Meet mr.Booster</h2></div>
+      <div data-reveal style="--d:.08s">
+        <p class="lead">mr.Booster brings together SEO and marketing experts, media buyers, creative specialists, and tech developers. We work closely across teams and with our clients, turning different areas of expertise into practical solutions.</p>
+        <div class="roles"><span>Marketing Managers</span><span>Media Buyers</span><span>Creative Strategists</span><span>Data Analysts</span><span>SEO Specialists</span><span>Content Experts</span><span>Tech Developers</span></div>
+      </div>
+    </div>
+    <div class="stage">
+      <div class="big-num" aria-label="120 plus"><span id="count">120</span>+</div>
+      <p class="num-cap">specialists across<br>7 areas of expertise</p>
+      <div class="lineup" aria-label="Team members">
+        <img src="assets/team/person-03.png" alt="" style="--w:179;--z:1;--i:0" loading="lazy">
+        <img src="assets/team/person-07.png" alt="" style="--w:215;--z:2;--i:1" loading="lazy">
+        <img src="assets/team/person-01.png" alt="" style="--w:374;--z:3;--i:2" loading="lazy">
+        <img src="assets/team/person-05.png" alt="" style="--w:225;--z:4;--i:3" loading="lazy">
+        <img src="assets/team/person-09.png" alt="" style="--w:218;--z:5;--i:4" loading="lazy">
+        <img src="assets/team/person-06.png" alt="" style="--w:307;--z:6;--i:5" loading="lazy">
+        <img src="assets/team/person-02.png" alt="" style="--w:211;--z:5;--i:6" loading="lazy">
+        <img src="assets/team/person-08.png" alt="" style="--w:231;--z:4;--i:7" loading="lazy">
+        <img src="assets/team/person-04.png" alt="" style="--w:226;--z:3;--i:8" loading="lazy">
+        <img src="assets/team/person-10.png" alt="" style="--w:243;--z:2;--i:9" loading="lazy">
+      </div>
+    </div>
+  </section>
+
+<footer class="footer dark" id="contact" data-od-id="footer">
+  <div class="footer-bg" aria-hidden="true"><img src="assets/footer-bg.png" width="1920" height="1004" alt="" loading="lazy"></div>
+  <div class="wrap">
+    <div class="foot-grid">
+      <div data-reveal>
+        <nav class="foot-nav" aria-label="Footer"><a href="#top" data-split style="--n:0">Home</a><a href="#top" data-split style="--n:1">About Us</a><a href="#" data-split style="--n:2">Service</a><a href="#" data-split style="--n:3">Blog</a><a href="#" data-split style="--n:4">Events</a><a href="#contact" data-split style="--n:5">Contact</a></nav>
+        <div class="social">
+          <p>Follow Us</p>
+          <div>
+            <a href="#" aria-label="YouTube"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M22.0617 6.93984C21.9422 6.49462 21.7078 6.0886 21.382 5.76243C21.0563 5.43625 20.6505 5.20136 20.2055 5.08125C18.5672 4.64063 12 4.64062 12 4.64062C12 4.64062 5.43281 4.64062 3.79453 5.07891C3.34927 5.19862 2.94334 5.43339 2.61751 5.75962C2.29169 6.08586 2.05744 6.49208 1.93828 6.9375C1.5 8.57812 1.5 12 1.5 12C1.5 12 1.5 15.4219 1.93828 17.0602C2.17969 17.9648 2.89219 18.6773 3.79453 18.9188C5.43281 19.3594 12 19.3594 12 19.3594C12 19.3594 18.5672 19.3594 20.2055 18.9188C21.1102 18.6773 21.8203 17.9648 22.0617 17.0602C22.5 15.4219 22.5 12 22.5 12C22.5 12 22.5 8.57813 22.0617 6.93984ZM9.91406 15.1406V8.85938L15.3516 11.9766L9.91406 15.1406Z" fill="#0D0D0E"/></svg></a>
+            <a href="#" aria-label="Instagram"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M11.9978 8.34976C9.98787 8.34976 8.34762 9.99004 8.34762 12C8.34762 14.01 9.98787 15.6502 11.9978 15.6502C14.0077 15.6502 15.648 14.01 15.648 12C15.648 9.99004 14.0077 8.34976 11.9978 8.34976ZM22.9456 12C22.9456 10.4884 22.9592 8.99054 22.8744 7.4817C22.7895 5.72915 22.3897 4.17376 21.1082 2.89221C19.8239 1.60792 18.2713 1.21086 16.5187 1.12597C15.0072 1.04108 13.5093 1.05477 12.0005 1.05477C10.489 1.05477 8.99113 1.04108 7.48232 1.12597C5.7298 1.21086 4.17444 1.61066 2.89291 2.89221C1.60864 4.1765 1.21159 5.72915 1.1267 7.4817C1.04181 8.99328 1.0555 10.4912 1.0555 12C1.0555 13.5088 1.04181 15.0095 1.1267 16.5183C1.21159 18.2708 1.61138 19.8262 2.89291 21.1078C4.17718 22.3921 5.7298 22.7891 7.48232 22.874C8.99386 22.9589 10.4917 22.9452 12.0005 22.9452C13.5121 22.9452 15.0099 22.9589 16.5187 22.874C18.2713 22.7891 19.8266 22.3893 21.1082 21.1078C22.3924 19.8235 22.7895 18.2708 22.8744 16.5183C22.962 15.0095 22.9456 13.5116 22.9456 12ZM11.9978 17.6164C8.88981 17.6164 6.38152 15.108 6.38152 12C6.38152 8.89196 8.88981 6.38362 11.9978 6.38362C15.1058 6.38362 17.6141 8.89196 17.6141 12C17.6141 15.108 15.1058 17.6164 11.9978 17.6164ZM17.8441 7.46527C17.1184 7.46527 16.5324 6.87926 16.5324 6.1536C16.5324 5.42793 17.1184 4.84192 17.8441 4.84192C18.5697 4.84192 19.1557 5.42793 19.1557 6.1536C19.156 6.32591 19.1222 6.49657 19.0563 6.65581C18.9905 6.81505 18.8939 6.95973 18.772 7.08157C18.6502 7.20342 18.5055 7.30003 18.3463 7.36587C18.1871 7.43171 18.0164 7.46549 17.8441 7.46527Z" fill="#0D0D0E"/></svg></a>
+            <a href="#" aria-label="Telegram"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M0.48236 13.0046L5.51395 14.7134L17.4595 7.41047C17.6327 7.30457 17.8101 7.53975 17.6608 7.67722L8.61706 16.0015L8.28075 20.6618C8.25514 21.0164 8.6822 21.2137 8.93564 20.9645L11.7202 18.2264L16.8106 22.0798C17.3593 22.4953 18.1538 22.2025 18.3018 21.5304L21.8462 5.43665C22.0484 4.51855 21.1488 3.74383 20.2709 4.08005L0.456759 11.6674C-0.164804 11.9054 -0.147874 12.7906 0.48236 13.0046Z" fill="#0D0D0E"/></svg></a>
+            <a href="#" aria-label="Threads"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12.1638 22.5H12.1577C9.0243 22.479 6.61542 21.4456 4.99669 19.4296C3.5573 17.635 2.81355 15.1377 2.78906 12.0087V11.9939C2.81531 8.86226 3.55819 6.36762 4.99842 4.57212C6.61542 2.55438 9.02606 1.521 12.1586 1.5H12.1708C14.5736 1.51751 16.5834 2.13438 18.1436 3.33574C19.6109 4.46449 20.6443 6.07451 21.2139 8.11938L19.4289 8.61724C18.4629 5.15224 16.0182 3.38126 12.1629 3.35412C9.61669 3.37338 7.69167 4.17312 6.44044 5.7315C5.26969 7.191 4.66505 9.29974 4.64142 12C4.66505 14.7002 5.26969 16.809 6.4413 18.2685C7.69256 19.8286 9.61842 20.6292 12.1638 20.6459C14.4589 20.6284 15.9771 20.0937 17.2388 18.8565C18.6799 17.4451 18.6546 15.7126 18.1926 14.6583C17.9213 14.037 17.4287 13.5207 16.7628 13.127C16.5948 14.31 16.2186 15.2673 15.6393 15.99C14.8641 16.9542 13.7668 17.481 12.3756 17.5563C11.3238 17.6131 10.3097 17.3655 9.52392 16.8554C8.5938 16.2525 8.04956 15.3329 7.99092 14.2619C7.93406 13.2206 8.34792 12.2625 9.15469 11.5651C9.92468 10.9001 11.0088 10.509 12.2898 10.4355C13.1725 10.3804 14.0586 10.422 14.9323 10.5597C14.8221 9.9105 14.6042 9.39424 14.2761 9.02238C13.8272 8.50962 13.1316 8.24974 12.2119 8.24362H12.1866C11.448 8.24362 10.4436 8.44662 9.80569 9.39862L8.2683 8.36613C9.12581 7.09387 10.5153 6.39213 12.1866 6.39213H12.225C15.0198 6.40962 16.6849 8.12025 16.8512 11.1066C16.9453 11.1468 17.039 11.1882 17.1321 11.2309C18.4358 11.8434 19.3896 12.7717 19.8918 13.9171C20.5892 15.5096 20.6539 18.1084 18.5373 20.1804C16.9185 21.7641 14.955 22.4799 12.1699 22.4991L12.1638 22.5ZM13.0414 12.2712C12.8297 12.2712 12.6153 12.2774 12.3948 12.2896C10.7883 12.3798 9.78731 13.1174 9.84331 14.1648C9.90192 15.2637 11.1138 15.7739 12.2793 15.7109C13.3503 15.654 14.745 15.2358 14.9795 12.4646C14.3422 12.3317 13.6925 12.2668 13.0414 12.2712Z" fill="#0D0D0E"/></svg></a>
+          </div>
+        </div>
+        <p class="addr">Room 1803, 18/F, Lucky Centre, No. 165-171 Wan Chai Road, Wan Chai, Hong Kong.</p>
+        <a class="phone" href="tel:+442039991245">+44 20 3999 1245</a>
+      </div>
+      <div class="contact" data-reveal style="--d:.08s">
+        <span class="label">Contact us</span>
+        <h2 data-split>So, let's get your brand boosted?</h2>
+        <p>Tell us what you want to achieve, we'll map the strategy and turn it into action.</p>
+        <form class="form" id="form" novalidate>
+          <label class="field" data-req><span>Your name*</span><input name="name" autocomplete="name" placeholder="Your name"></label><p class="err-msg">Enter your name so we know who to reply to.</p>
+          <label class="field"><span>Company (optional)</span><input name="company" autocomplete="organization" placeholder="Your company name"></label>
+          <label class="field" data-req><span>Telegram*</span><input name="telegram" placeholder="@"></label><p class="err-msg">Add your Telegram handle, for example @username.</p>
+          <label class="field"><span>Service</span><select name="service"><option value="">Select a service</option><option>Paid Media &amp; Acquisition</option><option>Retargeting</option><option>SEO &amp; Brand Protection</option><option>Creative Production</option></select></label>
+          <label class="field"><span>Message (optional)</span><textarea name="message" placeholder="Your message"></textarea></label>
+          <label class="check"><input type="checkbox" name="news"> Subscribe to the useful newsletter</label>
+          <label class="check"><input type="checkbox" name="agree"> Agree with Privacy Policy</label>
+          <button class="btn btn-primary" type="submit">Send message <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7l-10 10"/><path d="M8 7l9 0l0 9"/></svg></button>
+          <p class="form-ok" id="formOk" role="status">Thanks! We'll message you on Telegram within one business day.</p>
+        </form>
+      </div>
+    </div>
+    <div class="foot-bar">
+      <nav aria-label="Legal"><a href="#">Terms</a><a href="#">Privacy Policy</a></nav>
+      <small>© 2026 mr.Booster. All rights reserved. Built for iGaming, Fintech, Web3.</small>
+      <svg width="112" height="32" viewBox="0 0 112 32" fill="none" role="img" aria-label="Powered by RedCore"><path d="M27.8646 18.0976V14.3062H16.0859V31.0638H27.8646V27.2725H20.4658V24.5934H26.85V20.7766H20.4658V18.0976H27.8646Z" fill="white"/><path d="M43.275 16.6694C42.5654 15.9199 41.716 15.3386 40.7262 14.9255C39.7364 14.5126 38.631 14.3062 37.4105 14.3062H29.7891V31.0638H37.4353C38.6558 31.0638 39.7569 30.8576 40.7387 30.4445C41.7199 30.0319 42.5613 29.4506 43.2625 28.7006C43.9637 27.951 44.508 27.0619 44.8958 26.0341C45.2833 25.0065 45.4771 23.8856 45.4771 22.6724C45.4771 21.4593 45.2875 20.3432 44.9082 19.3233C44.5286 18.304 43.9839 17.4194 43.275 16.6694ZM40.7756 24.4669C40.6106 25.023 40.3589 25.5118 40.0209 25.933C39.6828 26.3544 39.2744 26.6873 38.796 26.9312C38.3174 27.1758 37.7648 27.2977 37.1383 27.2977H34.1687V18.0976H37.1631C37.7896 18.0976 38.3466 18.2155 38.8332 18.4513C39.3198 18.6874 39.7242 19.0118 40.0458 19.4243C40.3676 19.8375 40.6106 20.3217 40.7756 20.8776C40.9406 21.4339 41.0232 22.0323 41.0232 22.6724C41.0232 23.3125 40.9406 23.9109 40.7756 24.4669Z" fill="white"/><path d="M10.8884 25.2771C12.8186 24.3654 14.1585 22.3713 14.1585 20.0564C14.1585 16.8806 11.6382 14.3062 8.52908 14.3062H0V31.0638H4.37987V25.8065H6.38506L9.40316 31.0638H14.3273L10.8884 25.2771ZM7.78233 22.0152H4.37987V18.0976H7.78233C8.84147 18.0976 9.70001 18.9746 9.70001 20.0564C9.70001 21.1382 8.84147 22.0152 7.78233 22.0152Z" fill="white"/><path d="M94.7718 25.2771C96.7016 24.3654 98.0416 22.3713 98.0416 20.0564C98.0416 16.8806 95.5211 14.3062 92.4125 14.3062H83.8828V31.0638H88.2629V25.8065H90.2684L93.2868 31.0638H98.2108L94.7718 25.2771ZM91.6656 22.0152H88.2629V18.0976H91.6656C92.7244 18.0976 93.5833 18.9746 93.5833 20.0564C93.5833 21.1382 92.7244 22.0152 91.6656 22.0152Z" fill="white"/><path d="M59.2057 24.4166C58.5817 26.0914 57.0821 27.2727 55.3288 27.2727C53.0158 27.2727 51.1409 25.2189 51.1409 22.6853C51.1409 20.1518 53.0158 18.0979 55.3288 18.0979C57.0821 18.0979 58.5817 19.2792 59.2057 20.9538H63.8724C63.0624 17.0166 59.5453 14.0537 55.3288 14.0537C50.5132 14.0537 46.6094 17.9182 46.6094 22.6853C46.6094 27.4524 50.5132 31.317 55.3288 31.317C59.5453 31.317 63.0627 28.354 63.8724 24.4166H59.2057Z" fill="white"/><path d="M111.747 18.0976V14.3062H99.9688V31.0638H111.747V27.2725H104.349V24.5934H110.734V20.7766H104.349V18.0976H111.747Z" fill="white"/><path d="M73.5474 14.0537C68.7319 14.0537 64.8281 17.9182 64.8281 22.6853C64.8281 27.4524 68.7319 31.317 73.5474 31.317C78.363 31.317 82.267 27.4524 82.267 22.6853C82.267 17.9182 78.363 14.0537 73.5474 14.0537ZM73.5474 27.3349C71.0335 27.3349 68.9955 25.2532 68.9955 22.6853C68.9955 20.1175 71.0335 18.0359 73.5474 18.0359C76.0614 18.0359 78.0992 20.1175 78.0992 22.6853C78.0992 25.2532 76.0614 27.3349 73.5474 27.3349Z" fill="white"/><path d="M75.6173 15.894C71.9454 15.894 68.9688 18.9345 68.9688 22.6853C68.9688 26.4359 71.9454 29.4764 75.6173 29.4764C79.2892 29.4764 82.2664 26.4359 82.2664 22.6853C82.2664 18.9345 79.2892 15.894 75.6173 15.894ZM73.5466 27.3347C71.0325 27.3347 68.9947 25.2531 68.9947 22.6853C68.9947 20.1174 71.0325 18.0357 73.5466 18.0357C76.0608 18.0357 78.0984 20.1174 78.0984 22.6853C78.0984 25.2531 76.0604 27.3347 73.5466 27.3347Z" fill="#EF0000"/><text x="0" y="8" fill="white" font-size="8" font-family="MontP, Mont, sans-serif" font-weight="600" letter-spacing=".5">POWERED BY</text></svg>
+    </div>
+  </div>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* rubber buttons: the button leans toward the cursor, its label leans further, and springs back on leave */
+  if (!reduce && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    document.querySelectorAll('.btn').forEach(b => {
+      b.classList.add('mag');
+      b.addEventListener('pointermove', e => {
+        const r = b.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        b.classList.add('moving');
+        b.style.setProperty('--mx', (dx * 0.14).toFixed(1) + 'px'); b.style.setProperty('--my', (dy * 0.22).toFixed(1) + 'px');
+        b.style.setProperty('--ix', (dx * 0.06).toFixed(1) + 'px'); b.style.setProperty('--iy', (dy * 0.1).toFixed(1) + 'px');
+      });
+      b.addEventListener('pointerleave', () => {
+        b.classList.remove('moving');
+        ['--mx', '--my', '--ix', '--iy'].forEach(p => b.style.removeProperty(p));
+      });
+    });
+  }
+  const mobile = () => matchMedia('(max-width: 767px)').matches;
+
+  /* marquee: duplicate the set so translateX(-50%) loops seamlessly */
+  const row = document.querySelector('.marquee-row');
+  const set = row.firstElementChild;
+  for (let i = 0; i < 3; i++) { const c = set.cloneNode(true); c.setAttribute('aria-hidden', 'true'); row.appendChild(c); }
+
+  /* hero slider: crossfade every 6s (timed by the pager bar), pause on hover, arrows */
+  const slides = [...document.querySelectorAll('#slider .slide')];
+  const slBar = document.getElementById('slBar'), slCount = document.getElementById('slCount');
+  const pager = slBar.closest('.pager');
+  let sl = 0;
+  const pad2 = n => String(n).padStart(2, '0');
+  function show(i) {
+    const prev = slides[sl];
+    sl = (i + slides.length) % slides.length;
+    if (prev !== slides[sl]) {
+      slides.forEach(s => s.classList.remove('was-on'));
+      prev.classList.remove('is-on'); prev.classList.add('was-on');
+      slides[sl].classList.add('is-on');
+      setTimeout(() => prev.classList.remove('was-on'), 950);
+    }
+    slCount.textContent = `${pad2(sl + 1)} / ${pad2(slides.length)}`;
+    slBar.classList.remove('run'); void slBar.offsetWidth;
+    if (!reduce) slBar.classList.add('run');
+  }
+  slBar.addEventListener('animationend', () => show(sl + 1));
+  const slider = document.getElementById('slider');
+  slider.addEventListener('mouseenter', () => pager.classList.add('paused'));
+  slider.addEventListener('mouseleave', () => pager.classList.remove('paused'));
+  show(0);
+
+  /* hero expand: scroll grows the photo window from the 16:9 card to the full screen.
+     clip-path reveals more of a full-bleed stage while the media scales from "whole photo
+     in the card" to "whole photo on the screen"; the dark scrim fades in on the way. */
+  const expand = document.getElementById('heroExpand');
+  const stage = document.getElementById('heroStage');
+  const media = document.getElementById('stageMedia');
+  const heroTop = document.getElementById('heroTop');
+  const heroH1 = document.getElementById('heroH1');
+  const heroEl = document.getElementById('hero');
+  let W = 0, H = 0, w0 = 0, h0 = 0, t0 = 0, D = 0, HT = 0;
+  const coverBand = document.getElementById('coverBand');
+  const smooth = t => t * t * (3 - 2 * t);
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  function heroLayout() {
+    W = stage.clientWidth; H = stage.clientHeight;
+    const pad = parseFloat(getComputedStyle(document.querySelector('.wrap')).paddingLeft) || 20;
+    t0 = heroTop.offsetTop + heroTop.offsetHeight + 40;          // window starts under the headline
+    w0 = Math.min(960, W - 2 * pad);
+    h0 = Math.max(160, Math.min(w0 * 9 / 16, H - t0 - 24));     // pager sits inside the photo
+    D = reduce ? 0 : H * 0.9;
+    // + a tail of one screen: the stage stays pinned while the white band and Our Journey slide over it
+    HT = reduce ? 0 : H;
+    expand.style.height = (reduce ? t0 + h0 + 64 : H + D + H * 0.2 + HT) + 'px';
+    coverBand.style.marginTop = (-HT) + 'px';
+    stage.style.setProperty('--h0', h0 + 'px');
+    stage.style.setProperty('--t0', t0 + 'px');
+    heroUpdate();
+  }
+  function heroUpdate() {
+    const top = expand.getBoundingClientRect().top - 72;
+    // tail: the first screen dissolves while the next block covers it
+    const tp = HT ? Math.min(1, Math.max(0, (-top - D - H * 0.2) / HT)) : 0;
+    const tf = tp * tp * (3 - 2 * tp);
+    stage.style.opacity = String(1 - tf);
+    stage.style.transform = tp > 0 ? `translate3d(0, ${-40 * tp}px, 0)` : '';
+    const p = D ? smooth(Math.min(1, Math.max(0, -top / D))) : 0;
+    const cx = (W - w0) / 2 * (1 - p), ct = t0 * (1 - p), cb = (H - t0 - h0) * (1 - p);
+    stage.style.setProperty('--cx', cx + 'px');
+    stage.style.setProperty('--ct', ct + 'px');
+    stage.style.setProperty('--cb', cb + 'px');
+    stage.style.setProperty('--cr', (24 * (1 - p)) + 'px');
+    // headline in three phases: fades out in place -> (hidden) moves to the centre and turns white
+    // -> fades back in on the photo while zooming up to full size
+    const OUT = 0.28, IN = 0.5;
+    const fadeOut = Math.min(1, p / OUT), fadeIn = Math.min(1, Math.max(0, (p - IN) / (1 - IN)));
+    const inPhase = p >= OUT;
+    const op = inPhase ? smooth(fadeIn) : 1 - smooth(fadeOut);
+    const sc = inPhase ? 0.88 + 0.12 * smooth(fadeIn) : 1 - 0.04 * fadeOut;
+    const dy = inPhase ? (H - heroTop.offsetHeight) / 2 - heroTop.offsetTop : -12 * fadeOut;
+    heroTop.style.transform = `translate3d(0, ${dy}px, 0) scale(${sc})`;
+    heroTop.style.opacity = String(op);
+    heroTop.style.pointerEvents = op < 0.2 ? 'none' : '';
+    const crumbs = stage.querySelector('.crumbs');
+    crumbs.style.opacity = String(1 - smooth(fadeOut));
+    // the headline's words rise out of their mask again each time the text reappears
+    if (heroEl.classList.contains('ready')) {
+      const wantIn = !inPhase || p >= IN;
+      if (wantIn !== heroH1.classList.contains('in')) heroH1.classList.toggle('in', wantIn);
+    }
+    // colour switches while the text is invisible
+    const k = inPhase ? 1 : 0;
+    stage.style.setProperty('--hc', `rgb(${mix([13, 13, 14], [255, 255, 255], k)})`);
+    stage.style.setProperty('--hs', `rgba(${mix([97, 97, 102], [255, 255, 255], k)}, ${0.85 + 0.15 * (1 - k)})`);
+    // media keeps its centre on the window's centre: whole photo in the card -> whole photo on screen
+    const s0 = Math.max(w0 / W, h0 / H);
+    const s = s0 + (1 - s0) * p;
+    const cy = (t0 + h0 / 2) * (1 - p) + (H / 2) * p;
+    media.style.setProperty('--s', s);
+    media.style.setProperty('--tx', (W / 2 - W * s / 2) + 'px');
+    media.style.setProperty('--ty', (cy - H * s / 2) + 'px');
+    stage.style.setProperty('--sp', String(p * 0.7)); // full screen: scrim at 70% strength
+    // pager rides the bottom edge of the photo window, inside it
+    stage.style.setProperty('--py', ((t0 + h0 - 56) * (1 - p) + (H - 64) * p) + 'px');
+  }
+  addEventListener('scroll', () => requestAnimationFrame(heroUpdate), { passive: true });
+  addEventListener('resize', heroLayout);
+  heroLayout();
+  // start the intro once Mont is loaded (or after 800ms at most) and the photo window is measured
+  // the crumbs' intro animation holds opacity with `forwards`; drop it once done so scroll can fade them
+  const heroCrumbs = stage.querySelector('.crumbs');
+  heroCrumbs.addEventListener('animationend', () => { heroCrumbs.classList.remove('enter'); heroUpdate(); }, { once: true });
+  Promise.race([document.fonts ? document.fonts.ready : Promise.resolve(), new Promise(r => setTimeout(r, 800))])
+    .then(() => { heroLayout(); requestAnimationFrame(() => { heroEl.classList.add('ready'); heroUpdate(); }); });
+
+  /* headings split into words that rise out of a mask when the heading enters */
+  document.querySelectorAll('[data-split]').forEach(el => {
+    const words = el.textContent.trim().split(/\s+/);
+    el.setAttribute('aria-label', el.textContent.trim());
+    el.textContent = '';
+    words.forEach((w, i) => {
+      const outer = document.createElement('span'); outer.className = 'split-w'; outer.setAttribute('aria-hidden', 'true');
+      const inner = document.createElement('span'); inner.textContent = w; inner.style.setProperty('--w', i);
+      outer.appendChild(inner); el.appendChild(outer);
+      if (i < words.length - 1) el.appendChild(document.createTextNode(' '));
+    });
+  });
+
+  /* scroll reveal */
+  const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('[data-reveal], [data-split]:not(.manual)').forEach(el => { if (!el.closest('.who')) io.observe(el); });
+  // "Who we are" slides up over the previous block, so its text waits until the section has
+  // nearly settled (top above 40% of the screen), then plays in order like Our Journey's heading
+  const whoReveal = document.querySelectorAll('.who [data-reveal], .who [data-split]');
+  new IntersectionObserver(([e], o) => {
+    if (!e.isIntersecting) return;
+    whoReveal.forEach(el => el.classList.add('in')); o.disconnect();
+  }, { rootMargin: '0px 0px -60% 0px', threshold: 0 }).observe(document.querySelector('.who'));
+
+  /* ---------- Our Journey: pinned section, vertical scroll moves the track ---------- */
+  const sec = document.getElementById('journey');
+  const track = document.getElementById('track');
+  const tl = document.getElementById('timeline');
+  const cards = [...track.children];
+  const steps = [...document.querySelectorAll('#steps .step')];
+  const dots = document.getElementById('dots');
+  const prog = document.getElementById('prog');
+  const N = cards.length;
+  steps.forEach((s, i) => {
+    const d = document.createElement('span'); d.className = 'dot' + (i === N - 1 ? ' soon' : '');
+    // r = 6 → circumference ≈ 37.7; 8 dashes + 8 gaps of 2.356 each close the ring evenly
+    if (i === N - 1) d.innerHTML = '<svg viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="6" fill="#f4f4f4" stroke="#87878f" stroke-width="1.6" stroke-dasharray="2.356 2.356" transform="rotate(-90 7 7)"/></svg>';
+    dots.appendChild(d);
+  });
+  const halo = document.createElement('span'); halo.className = 'halo'; dots.appendChild(halo);
+  const dotEls = [...dots.querySelectorAll('.dot')];
+  let pitch = 0, cw = 0, maxShift = 0, lastActive = -1;
+  let tail = 0;
+  /* Holds: every card stays put for a stretch of scroll before the track moves on.
+     HOLD = share of each card-to-card stretch spent standing still (split between both ends),
+     the move in between follows smoothstep, so it starts and stops with zero speed — no jolt. */
+  const HOLD = 0.42, RUN_K = 1.6;
+  let run = 0;
+  function holdPos(p) {
+    const x = p * (N - 1), i = Math.min(N - 2, Math.floor(x)), f = x - i;
+    const m = Math.min(1, Math.max(0, (f - HOLD / 2) / (1 - HOLD)));
+    return i + m * m * (3 - 2 * m);
+  }
+  const pin = sec.querySelector('.journey-pin');
+  const whoSec = document.querySelector('.who');
+  const J_PAD = 76; // + the pin's 24px top padding = 100px from the white marquee field to the content
+
+  function layout() {
+    if (mobile()) { sec.style.height = ''; whoSec.style.marginTop = ''; pin.style.opacity = ''; pin.style.transform = ''; sec.style.removeProperty('--ch'); return; }
+    // card height = exactly the room left in the pinned screen after the heading, the timeline
+    // (with its date pills and names) and the paddings, so nothing is cut at the bottom
+    const pcs = getComputedStyle(pin);
+    const used = parseFloat(pcs.paddingTop) + parseFloat(pcs.paddingBottom)
+      + jHead.offsetHeight + parseFloat(getComputedStyle(jHead).marginBottom)
+      + tl.offsetHeight + parseFloat(getComputedStyle(tl).marginTop) + 8;
+    sec.style.setProperty('--ch', Math.round(Math.max(300, Math.min(720, innerHeight - 72 - used))) + 'px');
+    cw = cards[0].offsetWidth; // layout width, ignores the leave-scale transform
+    pitch = cw + parseFloat(getComputedStyle(track).columnGap || 24);
+    maxShift = pitch * (N - 1);
+    run = maxShift * RUN_K;   // scroll distance of the pinned part: longer than the shift, the extra is spent on holds    // + a tail of one screen: the pin stays put while "Who we are" slides up over it
+    tail = innerHeight - 72;
+    sec.style.height = (J_PAD + (innerHeight - 72) + run + tail) + 'px';
+    whoSec.style.marginTop = (-tail) + 'px';
+    // place each dot over the real centre of its date pill (whole pixels), and size the stems to reach the pills
+    const dr = dots.getBoundingClientRect();
+    dotEls.forEach((d, i) => {
+      const pr = steps[i].querySelector('.pill').getBoundingClientRect();
+      d.style.left = Math.round(pr.left + pr.width / 2 - dr.left) + 'px';
+    });
+    const pillTop = steps[0].querySelector('.pill').getBoundingClientRect().top - dr.top;
+    dots.style.setProperty('--stem', Math.max(4, Math.round(pillTop - 22)) + 'px');
+    halo.style.left = dotEls[Math.max(0, lastActive)].style.left;
+    if (window.__rowsLayout) window.__rowsLayout();   // card height may have changed: re-measure the looping rows
+    snap = true; update();
+  }
+  /* parallax entrance: while the section rises into view its layers lag by different amounts
+     (heading least, cards more, timeline most) and land exactly when the section pins.
+     Uses the `translate` property so it composes with the horizontal `transform`. */
+  const jHead = sec.querySelector('.journey-head'), jTrack = sec.querySelector('.track-viewport');
+  function parallax(top) {
+    if (reduce || mobile()) { jHead.style.translate = jTrack.style.translate = tl.style.translate = ''; return; }
+    const vh = innerHeight - 72;
+    const k = Math.min(1, Math.max(0, top / vh));   // 1 = section just entering, 0 = pinned
+    jHead.style.translate = `0 ${k * 70}px`;
+    jTrack.style.translate = `0 ${k * 170}px`;
+    tl.style.translate = `0 ${k * 240}px`;
+  }
+  function update() {
+    if (mobile()) { parallax(0); return; }
+    const pinTop = sec.getBoundingClientRect().top + J_PAD;   // the sticky part starts after the 100px top padding
+    parallax(pinTop - 72);
+    const p = Math.min(1, Math.max(0, (72 - pinTop) / Math.max(1, run)));
+    // tail: the next section covers the pinned block, which fades, shrinks a little and drifts up
+    const t = Math.min(1, Math.max(0, (72 - pinTop - run) / Math.max(1, tail)));
+    const fade = t * t * (3 - 2 * t);
+    pin.style.opacity = String(1 - fade);                       // dissolves completely
+    pin.style.transform = t > 0 ? `translate3d(0, ${-40 * t}px, 0)` : '';
+    targetPos = reduce ? p * (N - 1) : holdPos(p);   // 0..N-1, fractional; plateaus at whole numbers
+    if (reduce || snap) { curPos = targetPos; snap = false; render(curPos); return; }
+    if (!raf) raf = requestAnimationFrame(glide);
+  }
+  /* the track doesn't jump with each wheel notch: the shown position eases toward the scroll target
+     every frame (exponential smoothing), so the motion is continuous and lands softly */
+  let targetPos = 0, curPos = 0, raf = 0, snap = true, lastT = 0;
+  function glide(now) {
+    const dt = Math.min(64, lastT ? now - lastT : 16); lastT = now;
+    curPos += (targetPos - curPos) * (1 - Math.exp(-dt / 170));
+    if (Math.abs(targetPos - curPos) < 0.0005) curPos = targetPos;
+    render(curPos);
+    if (curPos !== targetPos) raf = requestAnimationFrame(glide); else { raf = 0; lastT = 0; }
+  }
+  function render(pos) {
+    const shift = pos * pitch;
+    track.style.transform = `translate3d(${-shift}px,0,0)`;
+    tl.style.transform = `translate3d(${-shift}px,0,0)`;
+    // the card at the left edge slides under the next one: it stays put, scales to 0.9 and fades
+    // Waiting cards are muted by an opaque wash (not by transparency), so a card that slides
+    // over the leaving one fully covers it. The wash lifts continuously as a card nears the left edge.
+    cards.forEach((c, i) => {
+      const local = pos - i;
+      c.style.setProperty('--mute', String(Math.min(1, Math.max(0, -local))));
+      if (local > 0 && local <= 1.2) {
+        const k = Math.min(1, local);
+        c.style.transform = `translate3d(${k * pitch}px,0,0) scale(${1 - 0.1 * k})`;
+        c.style.opacity = String(1 - k);
+        c.style.zIndex = '0';
+      } else if (local > 1.2) { c.style.opacity = '0'; c.style.transform = `translate3d(${pitch}px,0,0) scale(.9)`; c.style.zIndex = '0'; }
+      else { c.style.transform = ''; c.style.zIndex = String(1 + i); c.style.opacity = ''; }
+    });
+    const active = Math.round(pos);
+    prog.style.width = (pos * pitch) + 'px';   // the yellow line follows continuously, no steps
+    if (active !== lastActive) {
+      lastActive = active;
+      halo.style.left = dotEls[active].style.left;
+      dotEls.forEach((d, i) => d.classList.toggle('is-active', i === active));
+      cards.forEach((c, i) => c.classList.toggle('is-active', i === active));
+      steps.forEach((s, i) => { s.classList.toggle('is-active', i === active); s.classList.toggle('is-on', i <= active); });
+    }
+  }
+  /* auto-settle: when scrolling stops between two cards, the page glides to the nearest card's hold */
+  let settleTimer = 0;
+  function settle() {
+    if (reduce || mobile()) return;
+    const start = sec.getBoundingClientRect().top + scrollY + J_PAD - 72;   // scrollY where the pin begins
+    const into = scrollY - start;
+    if (into <= 0 || into >= run) return;                                  // only while the cards are pinned
+    if (Math.abs(targetPos - curPos) > 0.02) { settleTimer = setTimeout(settle, 120); return; }   // wait until the glide has caught up
+    const i = Math.round(targetPos);
+    const y = start + (i / (N - 1)) * run;
+    if (Math.abs(y - scrollY) > 3) scrollTo({ top: y, behavior: 'smooth' });
+  }
+  addEventListener('scroll', () => { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 260); }, { passive: true });
+  let ticking = false;
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { update(); ticking = false; }); } }, { passive: true });
+  addEventListener('resize', layout);
+  document.fonts && document.fonts.ready.then(layout);
+  layout();
+
+  /* Scaling card: the team rows loop. Every 2.4s the top row exits upward and fades, the others
+     move up one slot, and the next one slides in from below. Visible slots: 3 (1 on short cards). */
+  const rowsBox = document.getElementById('rowsLoop');
+  const rowEls = [...rowsBox.children];
+  const SLOT_OP = [1, .6, .3];
+  let rowSlots = rowEls.map((_, i) => i), rowStep = 0, rowTimer = null, rowsVisible = false;
+  function rowsLayout() {
+    if (getComputedStyle(rowsBox).display === 'none') return;   // hidden on very short cards
+    const slots = parseInt(getComputedStyle(rowsBox).getPropertyValue('--slots')) || 3;
+    const gap = parseFloat(getComputedStyle(rowsBox).fontSize) * 0.6;
+    const h = rowEls[0].offsetHeight;
+    rowStep = h + gap;
+    rowsBox.style.height = (slots * h + (slots - 1) * gap) + 'px';
+    rowsBox.dataset.slots = slots;
+    rowEls.forEach((el, i) => placeRow(el, rowSlots[i], false));
+  }
+  function placeRow(el, slot, animate = true) {
+    const slots = +rowsBox.dataset.slots || 3;
+    if (!animate) el.style.transition = 'none';
+    el.style.transform = `translate3d(0, ${slot * rowStep}px, 0)`;
+    el.style.opacity = String(slot < slots ? SLOT_OP[slot] ?? .3 : 0);
+    if (!animate) { void el.offsetWidth; el.style.transition = ''; }
+  }
+  function rowsTick() {
+    const n = rowEls.length;
+    rowEls.forEach((el, i) => {
+      if (rowSlots[i] === 0) {
+        // exit upward, then jump to the bottom (hidden) without animation
+        el.style.transform = `translate3d(0, ${-rowStep * 0.6}px, 0)`; el.style.opacity = '0';
+        setTimeout(() => { rowSlots[i] = n - 1; placeRow(el, n - 1, false); }, 700);
+      } else { rowSlots[i] -= 1; placeRow(el, rowSlots[i]); }
+    });
+  }
+  function rowsRun() { clearInterval(rowTimer); if (!reduce && rowsVisible) rowTimer = setInterval(rowsTick, 2400); }
+  new IntersectionObserver(([e]) => { rowsVisible = e.isIntersecting; rowsRun(); }).observe(rowsBox);
+  window.__rowsLayout = rowsLayout;  document.fonts && document.fonts.ready.then(rowsLayout);
+  rowsLayout();
+
+  /* Our Journey entrance: cards rise in a stagger, the line draws, dots pop, dates follow */
+  cards.forEach((c, i) => c.style.setProperty('--i', i));
+  steps.forEach((s, i) => s.style.setProperty('--i', i));
+  dotEls.forEach((d, i) => d.style.setProperty('--i', i));
+  halo.style.setProperty('--i', 0);
+  // the section is very tall, so trigger on "its top is 25% up the viewport", not on a share of its height
+  new IntersectionObserver(([e], o) => { if (e.isIntersecting) { sec.classList.add('revealed'); o.disconnect(); } }, { rootMargin: '0px 0px -25% 0px', threshold: 0 }).observe(sec);
+
+  /* scroll FX: Who we are opens from a rounded card to full width while its video zooms out
+     and drifts slower than the page; the team's 120+ drifts slower than the lineup */
+  const who = document.querySelector('.who'), whoBg = who.querySelector('.who-bg');
+  const bigNum = document.querySelector('.big-num'), numCap = document.querySelector('.num-cap');
+  const teamEl = document.getElementById('team'), whoWrap = who.querySelector(':scope > .wrap');
+  const teamTop = teamEl.querySelector('.team-top'), teamStage = teamEl.querySelector('.stage');
+  function fx() {
+    if (reduce) return;
+    const vh = innerHeight;
+    const r = who.getBoundingClientRect();
+    // no zoom: the section slides up full-width and its video drifts slower than the page (parallax)
+    const drift = (r.top + r.height / 2 - vh / 2) * -0.12;
+    whoBg.style.transform = `translate3d(0, ${drift}px, 0)`;
+    const tr = bigNum.getBoundingClientRect();
+    const numShift = `0 ${Math.max(-80, Math.min(80, (tr.top - vh * 0.5) * 0.12))}px`;
+    bigNum.style.translate = numShift;
+    numCap.style.translate = numShift;                 // the caption travels with the number
+    numCap.style.left = (bigNum.offsetLeft + bigNum.offsetWidth + 32) + 'px';   // and always starts after the "+"
+    // the yellow team block slides over "Who we are": its content drifts at half speed and dissolves,
+    // the video fades to the dark base; inside the team block the layers lag and land in place
+    const vh2 = vh - 72;
+    const k = Math.min(1, Math.max(0, 1 - (teamEl.getBoundingClientRect().top - 72) / vh2));
+    const kf = k * k * (3 - 2 * k);
+    whoWrap.style.transform = k > 0 ? `translate3d(0, ${k * vh2 * 0.5}px, 0)` : '';
+    whoWrap.style.opacity = String(1 - kf);
+    whoBg.style.opacity = String(1 - kf);
+    const lag = 1 - k;
+    teamTop.style.translate = `0 ${lag * 70}px`;
+    teamStage.style.translate = `0 ${lag * 150}px`;
+    // footer entrance: while it rises from the bottom edge to its resting place at the end of the
+    // page, its layers lag by different amounts (nav column least, form more, background most)
+    // and all land together at the end of the page (or once a footer taller than the screen
+    // has its top near the header), the background also fades up from darker
+    const fr = footEl.getBoundingClientRect();
+    const endTop = Math.max(vh - fr.height, vh * 0.1);   // where the footer's top is when everything has landed
+    const f = Math.min(1, Math.max(0, (fr.top - endTop) / Math.max(1, vh - endTop)));   // 1 = just entering, 0 = landed
+    const fe = f * f * (3 - 2 * f);
+    footCols[0].style.translate = `0 ${fe * 140}px`;
+    footCols[1].style.translate = `0 ${fe * 240}px`;
+    footBar.style.translate = `0 ${fe * 90}px`;
+    footBg.style.transform = `translate3d(0, ${fe * fr.height * 0.16}px, 0)`;
+    footBg.style.opacity = String(1 - fe * 0.6);
+    // the team block stays pinned while the footer slides over it: it is pushed down by exactly
+    // as much as the footer has risen into view, and dims as it gets covered
+    const teamH = teamEl.offsetHeight;
+    teamEl.style.setProperty('--team-top', (vh - teamH) + 'px');
+    const cover = Math.min(1, Math.max(0, (vh - fr.top) / Math.min(vh, teamH)));   // how much of the team the footer covers
+    teamEl.style.filter = cover > 0 ? `brightness(${1 - cover * 0.55})` : '';
+  }
+  const footEl = document.getElementById('contact');
+  const footCols = [...footEl.querySelectorAll('.foot-grid > div')];
+  const footBar = footEl.querySelector('.foot-bar'), footBg = footEl.querySelector('.footer-bg');
+  addEventListener('scroll', () => requestAnimationFrame(fx), { passive: true });
+  addEventListener('resize', fx);
+  fx();
+
+  /* ---------- Who we are: the services list drives the background video ----------
+     Each service owns one chapter of the video. The story bar under the list fills with
+     the chapter's playback; when a chapter ends the next service becomes active; a click
+     seeks the video to that service's chapter. Edit CHAPTERS (seconds) to match the cut. */
+  const vid = document.getElementById('whoVideo');
+  const tabs = [...document.querySelectorAll('#svc button')];
+  const bar = document.getElementById('svcBar');
+  const fills = [...document.querySelectorAll('#story b')];
+  let CHAPTERS = null;   // e.g. [[0, 11.6], [11.6, 23.3], [23.3, 35], [35, 46.6]]; null = split evenly
+  let cur = 0, visible = false;
+  vid.loop = false;
+
+  function chapters() {
+    if (CHAPTERS) return CHAPTERS;
+    const d = vid.duration || 46.6, n = tabs.length;
+    return tabs.map((_, i) => [d * i / n, d * (i + 1) / n]);
+  }
+  function mark(i) {
+    cur = i;
+    tabs.forEach((t, k) => t.setAttribute('aria-selected', String(k === i)));
+    const b = tabs[i];
+    bar.style.height = b.offsetHeight * .7 + 'px';
+    bar.style.transform = `translateY(${b.offsetTop + b.offsetHeight * .15}px)`;
+  }
+  function seek(i) {
+    mark(i);
+    const [a] = chapters()[i];
+    if (vid.readyState >= 1) vid.currentTime = a + 0.01;
+    if (visible && !reduce) vid.play().catch(() => {});
+    paint();
+  }
+  function paint() {
+    const ch = chapters(), t = vid.currentTime;
+    fills.forEach((f, k) => {
+      const [a, b] = ch[k];
+      const p = k < cur ? 1 : k > cur ? 0 : Math.min(1, Math.max(0, (t - a) / (b - a)));
+      f.style.transform = `scaleX(${p})`;
+    });
+  }
+  function tick() {
+    if (!vid.paused) {
+      const ch = chapters(), t = vid.currentTime;
+      const at = ch.findIndex(([a, b]) => t >= a && t < b);
+      if (vid.ended || t >= ch[ch.length - 1][1] - 0.05) { vid.currentTime = 0; mark(0); vid.play().catch(() => {}); }
+      else if (at !== -1 && at !== cur) mark(at);
+      paint();
+    }
+    requestAnimationFrame(tick);
+  }
+  tabs.forEach((t, i) => t.addEventListener('click', () => seek(i)));
+  vid.addEventListener('loadedmetadata', () => { mark(cur); paint(); });
+  vid.addEventListener('ended', () => { vid.currentTime = 0; mark(0); if (visible && !reduce) vid.play().catch(() => {}); });
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !reduce) vid.play().catch(() => {}); else vid.pause();
+  }).observe(vid);
+  if (reduce) { vid.removeAttribute('autoplay'); vid.pause(); }
+  mark(0); paint(); requestAnimationFrame(tick);
+  addEventListener('resize', () => mark(cur));
+
+  /* ---------- Team: lineup rises in, number counts up ---------- */
+  const team = document.getElementById('team');
+  const count = document.getElementById('count');
+  new IntersectionObserver(([e], o) => {
+    if (!e.isIntersecting) return;
+    team.classList.add('in'); o.disconnect();
+    if (reduce) return;
+    const t0 = performance.now(), D = 1400;
+    const ease = t => 1 - Math.pow(1 - t, 3);
+    const tick = now => { const t = Math.min(1, (now - t0) / D); count.textContent = Math.round(10 + 110 * ease(t)); if (t < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }, { threshold: .35 }).observe(team);
+
+  /* ---------- Contact form: validate on submit ---------- */
+  const form = document.getElementById('form');
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    let first = null;
+    form.querySelectorAll('[data-req]').forEach(f => {
+      const input = f.querySelector('input');
+      const bad = !input.value.trim() || (input.name === 'telegram' && !/^@?[A-Za-z0-9_]{4,}$/.test(input.value.trim()));
+      f.classList.toggle('err', bad);
+      if (bad && !first) first = input;
+    });
+    if (first) { first.focus(); return; }
+    document.getElementById('formOk').style.display = 'block';
+    form.reset();
+  });
+  form.querySelectorAll('[data-req] input').forEach(i => i.addEventListener('blur', () => { if (i.value.trim()) i.closest('.field').classList.remove('err'); }));
+})();
+</script>
+</body>
+</html>
