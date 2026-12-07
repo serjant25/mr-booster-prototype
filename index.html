@@ -677,9 +677,15 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
       const wrap = document.createElement('span'); wrap.className = 'mag-wrap';
       if (b.closest('.form')) wrap.style.display = 'block';   // the form's submit button is full width
       b.before(wrap); wrap.appendChild(b);
-      const q = (el, p) => gsap.quickTo(el, p, { duration: 0.45, ease: 'power3.out' });
-      return { b, wrap, inner, x: q(wrap, 'x'), y: q(wrap, 'y'), ix: q(inner, 'x'), iy: q(inner, 'y'), on: false };
+      const m = { b, wrap, inner, on: false, ret: null };
+      arm(m);
+      return m;
     });
+    // (re)create the follow tweens; the elastic return kills them, so every new approach re-arms
+    function arm(m) {
+      const q = (el, p) => gsap.quickTo(el, p, { duration: 0.45, ease: 'power3.out' });
+      m.x = q(m.wrap, 'x'); m.y = q(m.wrap, 'y'); m.ix = q(m.inner, 'x'); m.iy = q(m.inner, 'y');
+    }
     addEventListener('mousemove', e => {
       for (const m of mags) {
         // measure without our own offset, so the field doesn't move with the button
@@ -688,11 +694,12 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
         const ex = Math.max(L - e.clientX, 0, e.clientX - R), ey = Math.max(T - e.clientY, 0, e.clientY - B);
         if (Math.hypot(ex, ey) < MAG_R) {
           const dx = e.clientX - (L + r.width / 2), dy = e.clientY - (T + r.height / 2);
+          if (!m.on && m.ret) { m.ret.kill(); m.ret = null; arm(m); }
           m.on = true;
           m.x(dx * PULL); m.y(dy * PULL); m.ix(dx * (PULL_IN - PULL)); m.iy(dy * (PULL_IN - PULL));
         } else if (m.on) {
           m.on = false;
-          gsap.to([m.wrap, m.inner], { x: 0, y: 0, duration: 1.1, ease: 'elastic.out(1, 0.4)', overwrite: true });
+          m.ret = gsap.to([m.wrap, m.inner], { x: 0, y: 0, duration: 1.1, ease: 'elastic.out(1, 0.4)', overwrite: true });
         }
       }
     }, { passive: true });
