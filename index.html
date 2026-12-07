@@ -278,6 +278,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* the team block pins by its bottom edge (top = screen height − its height, set in JS on resize)
    and the footer scrolls over it; pure CSS sticky, so it never lags the scroll */
 .team { position: sticky; top: var(--team-top, 0px); z-index: 1; }
+/* draggable cards: vertical swipes still scroll the page, horizontal ones drag; a "Drag" circle replaces the cursor */
+@media (min-width: 768px) {
+  .track-viewport { touch-action: pan-y; user-select: none; -webkit-user-select: none; transform-origin: 50% 100%; }
+  @media (hover: hover) and (pointer: fine) { .track-viewport, .track-viewport * { cursor: none; } }
+}
+.drag-cursor { position: fixed; left: 0; top: 0; z-index: 50; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--yellow); font-weight: 600; font-size: 14px; letter-spacing: .02em; pointer-events: none; opacity: 0; scale: .6; transition: opacity .2s var(--ease-out), scale .3s var(--ease-out); }
+.drag-cursor.on { opacity: 1; scale: 1; }
+body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while held */
+@media (prefers-reduced-motion: reduce) { .drag-cursor { transition: opacity .2s linear; scale: 1; } }
 /* ---------- footer ---------- */
 .footer { position: relative; z-index: 2; color: #fff; background: var(--ink); isolation: isolate; overflow: hidden; padding-top: clamp(64px, 5vw, 96px); }
 /* the background is taller than the footer so its parallax drift never opens a gap at the top */
@@ -940,7 +949,79 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     const y = start + (i / (N - 1)) * run;
     if (Math.abs(y - scrollY) > 3) scrollTo({ top: y, behavior: 'smooth' });
   }
-  addEventListener('scroll', () => { clearTimeout(settleTimer); settleTimer = setTimeout(settle, 260); }, { passive: true });
+  addEventListener('scroll', () => { clearTimeout(settleTimer); if (!dragging) settleTimer = setTimeout(settle, 260); }, { passive: true });
+
+  /* drag the cards with mouse or finger. The drag drives the same position the scroll does: it moves
+     the page's scroll inside the pinned range (inverse of the hold curve), so cards, timeline and
+     scroll never disagree. After release: own physics, velocity × 0.95 per frame, clamped at the ends;
+     once it has slowed down the auto-settle glides to the nearest card. While dragging the cards
+     lean by their speed (skewX up to 6°). Mobile layout keeps its native swipe. */
+  const viewport = jTrack;
+  let dragging = false, dragPos = 0, vel = 0, lastX = 0, lastMoveT = 0, inertiaRaf = 0, skew = 0, skewRaf = 0;
+  function invHold(pos) {          // position 0..N-1 → scroll progress p, so that holdPos(p) === pos
+    const i = Math.min(N - 2, Math.floor(pos)), m = pos - i;
+    let x;
+    if (m < 1e-4) x = i; else if (m > 1 - 1e-4) x = i + 1;
+    else { let lo = 0, hi = 1; for (let k = 0; k < 24; k++) { const s = (lo + hi) / 2; (s * s * (3 - 2 * s) < m) ? lo = s : hi = s; } x = i + HOLD / 2 + lo * (1 - HOLD); }
+    return x / (N - 1);
+  }
+  function pinStart() { return sec.getBoundingClientRect().top + scrollY + J_PAD - 72; }
+  function setDragPos(p) {
+    dragPos = Math.min(N - 1, Math.max(0, p));
+    scrollTo({ top: pinStart() + invHold(dragPos) * run, behavior: 'instant' });
+  }
+  function leanTo(v) {             // v: px per frame of card motion → skew, eased toward the target
+    const target = Math.max(-6, Math.min(6, -v * 0.35));
+    cancelAnimationFrame(skewRaf);
+    (function step() {
+      skew += (target - skew) * 0.2;
+      viewport.style.transform = Math.abs(skew) > 0.02 ? `skewX(${skew.toFixed(2)}deg)` : '';
+      if (Math.abs(target - skew) > 0.02) skewRaf = requestAnimationFrame(step);
+    })();
+  }
+  viewport.addEventListener('pointerdown', e => {
+    if (mobile() || reduce || e.button > 0) return;
+    const into = scrollY - pinStart();
+    if (into < -2 || into > run + 2) return;              // only while the cards are pinned on screen
+    cancelAnimationFrame(inertiaRaf); clearTimeout(settleTimer);
+    dragging = true; vel = 0; lastX = e.clientX; lastMoveT = performance.now();
+    dragPos = curPos; try { viewport.setPointerCapture(e.pointerId); } catch (_) {}
+    viewport.classList.add('is-dragging');
+  });
+  viewport.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dx = e.clientX - lastX, now = performance.now(), dt = Math.max(1, now - lastMoveT);
+    lastX = e.clientX; lastMoveT = now;
+    vel = vel * 0.6 + (dx / dt * 16.7) * 0.4;              // px per frame, smoothed
+    setDragPos(dragPos - dx / pitch);
+    leanTo(vel);
+  });
+  const release = () => {
+    if (!dragging) return;
+    dragging = false; viewport.classList.remove('is-dragging');
+    leanTo(0);
+    (function coast() {                                     // inertia: velocity × 0.95 each frame, stops at the ends
+      vel *= 0.95;
+      const next = dragPos - vel / pitch;
+      if (Math.abs(vel) < 0.3 || next <= 0 || next >= N - 1) { setDragPos(next); settle(); return; }
+      setDragPos(next);
+      inertiaRaf = requestAnimationFrame(coast);
+    })();
+  };
+  viewport.addEventListener('pointerup', release);
+  viewport.addEventListener('pointercancel', release);
+  viewport.addEventListener('dragstart', e => e.preventDefault());   // no ghost-dragging of card images
+
+  /* cursor: a circle with "Drag" follows the pointer over the cards (fine pointers only) */
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const dc = document.createElement('div'); dc.className = 'drag-cursor'; dc.textContent = 'Drag'; dc.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(dc);
+    const cx = window.gsap ? gsap.quickTo(dc, 'x', { duration: 0.35, ease: 'power3.out' }) : v => dc.style.left = v + 'px';
+    const cy = window.gsap ? gsap.quickTo(dc, 'y', { duration: 0.35, ease: 'power3.out' }) : v => dc.style.top = v + 'px';
+    viewport.addEventListener('pointerenter', e => { if (mobile()) return; if (window.gsap) gsap.set(dc, { x: e.clientX, y: e.clientY }); dc.classList.add('on'); });
+    viewport.addEventListener('pointerleave', () => dc.classList.remove('on'));
+    viewport.addEventListener('pointermove', e => { cx(e.clientX); cy(e.clientY); });
+  }
   let ticking = false;
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { update(); ticking = false; }); } }, { passive: true });
   addEventListener('resize', layout);
