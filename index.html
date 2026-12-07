@@ -49,6 +49,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* hover: a fill rises from the bottom edge (curved top that flattens as it lands) */
 .btn { position: relative; isolation: isolate; overflow: hidden; }
 .btn::before { content: ""; position: absolute; left: -10%; right: -10%; top: 0; height: 100%; z-index: -1; border-radius: 50% 50% 0 0 / 60% 60% 0 0; background: var(--fill); transform: translateY(102%); transition: transform .5s var(--ease-out), border-radius .5s var(--ease-out); pointer-events: none; }
+/* magnetic pull moves a wrapper (.mag-wrap) and the label (.btn-in), never the button's own transform */
+.btn-in { display: inline-flex; align-items: center; gap: inherit; will-change: transform; }
+.mag-wrap { display: inline-block; will-change: transform; }
 .btn-primary { --fill: var(--ink); }      /* the button is already yellow: it fills dark, label turns yellow */
 .btn-ghost { --fill: var(--yellow); padding: 0 22px; margin-left: -6px; }   /* accent fill, dark label */
 @media (hover: hover) and (pointer: fine) {
@@ -661,6 +664,38 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
       }
     });
     valuesBox.addEventListener('mouseleave', () => valuesBox.classList.remove('lit'));
+  }
+  /* magnetic buttons (GSAP): within 40px of a button's edge it moves toward the cursor by 30% of the
+     cursor's offset from its centre, the label by 45% (depth); out of range it springs back elastic.out(1, 0.4).
+     Off on touch (pointer: coarse) and with reduced motion. */
+  const MAG_R = 40, PULL = 0.3, PULL_IN = 0.45;
+  if (window.gsap && !reduce && !matchMedia('(pointer: coarse)').matches) {
+    const mags = [...document.querySelectorAll('.btn')].map(b => {
+      const inner = document.createElement('span'); inner.className = 'btn-in';
+      while (b.firstChild) inner.appendChild(b.firstChild);
+      b.appendChild(inner);
+      const wrap = document.createElement('span'); wrap.className = 'mag-wrap';
+      if (b.closest('.form')) wrap.style.display = 'block';   // the form's submit button is full width
+      b.before(wrap); wrap.appendChild(b);
+      const q = (el, p) => gsap.quickTo(el, p, { duration: 0.45, ease: 'power3.out' });
+      return { b, wrap, inner, x: q(wrap, 'x'), y: q(wrap, 'y'), ix: q(inner, 'x'), iy: q(inner, 'y'), on: false };
+    });
+    addEventListener('mousemove', e => {
+      for (const m of mags) {
+        // measure without our own offset, so the field doesn't move with the button
+        const r = m.b.getBoundingClientRect(), ox = gsap.getProperty(m.wrap, 'x'), oy = gsap.getProperty(m.wrap, 'y');
+        const L = r.left - ox, T = r.top - oy, R = L + r.width, B = T + r.height;
+        const ex = Math.max(L - e.clientX, 0, e.clientX - R), ey = Math.max(T - e.clientY, 0, e.clientY - B);
+        if (Math.hypot(ex, ey) < MAG_R) {
+          const dx = e.clientX - (L + r.width / 2), dy = e.clientY - (T + r.height / 2);
+          m.on = true;
+          m.x(dx * PULL); m.y(dy * PULL); m.ix(dx * (PULL_IN - PULL)); m.iy(dy * (PULL_IN - PULL));
+        } else if (m.on) {
+          m.on = false;
+          gsap.to([m.wrap, m.inner], { x: 0, y: 0, duration: 1.1, ease: 'elastic.out(1, 0.4)', overwrite: true });
+        }
+      }
+    }, { passive: true });
   }
   const mobile = () => matchMedia('(max-width: 767px)').matches;
 
