@@ -298,6 +298,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .drag-cursor.on { opacity: 1; scale: 1; }
 body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while held */
 @media (prefers-reduced-motion: reduce) { .drag-cursor { transition: opacity .2s linear; scale: 1; } }
+/* every time a card becomes the active one its text rises in again, line by line
+   (the animation restarts because .is-active is removed from the card it leaves) */
+@keyframes cardText { from { opacity: 0; transform: translateY(18px); } }
+.card.is-active .date, .card.is-active h3, .card.is-active p, .card.is-active .big { animation: cardText .7s var(--ease-out) both; }
+.card.is-active .big { animation-delay: .04s; }
+.card.is-active .date { animation-delay: .06s; }
+.card.is-active h3 { animation-delay: .14s; }
+.card.is-active p { animation-delay: .22s; }
+@media (prefers-reduced-motion: reduce) { @keyframes cardText { from { opacity: 0; } } }
 /* ---------- footer ---------- */
 .footer { position: relative; z-index: 2; color: #fff; background: var(--ink); isolation: isolate; overflow: hidden; padding-top: clamp(64px, 5vw, 96px); }
 /* the background is taller than the footer so its parallax drift never opens a gap at the top */
