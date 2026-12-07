@@ -238,9 +238,20 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .js .value[data-reveal], .value { transition: opacity .7s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s), scale .25s var(--ease-out), background-color .25s var(--ease-out); }
 .value svg { transition: scale .25s var(--ease-out); }
 @media (hover: hover) and (pointer: fine) {
-  .value:hover { scale: 1.03; background: rgba(255,255,255,.14); }
+  .value:hover { scale: 1.03; background-color: rgba(255,255,255,.14); }
   .value:hover svg { scale: 1.12; }
 }
+/* cursor glow: each card gets --x/--y = cursor position relative to itself (JS on the .values container),
+   so the 400px yellow circle also spills onto neighbouring cards when the cursor is near them.
+   Layer 1: soft fill in the card. Layer 2 (::after): the same light on the 1px border only, via a mask. */
+.value { position: relative; background-image: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .15), transparent 70%); background-color: rgba(255,255,255,.08); }
+.value::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+  background: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .7), transparent 60%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.values:not(.lit) .value::after { opacity: 0; }
+.values .value::after { transition: opacity .4s var(--ease-out); }
+.values:not(.lit) .value { background-image: none; }
 .value svg { width: 24px; height: 24px; color: var(--yellow); }
 .value h3 { margin-top: 20px; font-size: 22px; font-weight: 600; line-height: 1.2; }
 .value p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.8); }
@@ -643,6 +654,20 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
   /* magnetic buttons (GSAP): within 120px of a button's edge it moves toward the cursor by 35% of the
      cursor's offset from its centre, the label by 50% (depth); out of range it springs back elastic.out(1, 0.4).
      Off on touch (pointer: coarse) and with reduced motion. */
+  /* value cards: cursor coordinates relative to every card → --x / --y (fine pointers only) */
+  const valuesBox = document.querySelector('.values');
+  if (valuesBox && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const vCards = [...valuesBox.querySelectorAll('.value')];
+    valuesBox.addEventListener('mousemove', e => {
+      valuesBox.classList.add('lit');
+      for (const c of vCards) {
+        const r = c.getBoundingClientRect();
+        c.style.setProperty('--x', (e.clientX - r.left).toFixed(0) + 'px');
+        c.style.setProperty('--y', (e.clientY - r.top).toFixed(0) + 'px');
+      }
+    });
+    valuesBox.addEventListener('mouseleave', () => valuesBox.classList.remove('lit'));
+  }
   const MAG_R = 120, PULL = 0.35, PULL_IN = 0.5;
   if (window.gsap && !reduce && !matchMedia('(pointer: coarse)').matches) {
     const mags = [...document.querySelectorAll('.btn')].map(b => {
