@@ -46,12 +46,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 /* buttons: one height per level */
 .btn { display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 16px; white-space: nowrap; transition: background-color .2s var(--ease-out), color .2s var(--ease-out), transform .15s var(--ease-out); }
 .btn:active { transform: scale(.97); }
-/* hover: a fill rises from the bottom edge (curved top that flattens as it lands).
-   Magnetic pull is GSAP on a wrapper (.mag-wrap) and on the label (.btn-in), so it never fights the button's own transform. */
+/* hover: a fill rises from the bottom edge (curved top that flattens as it lands) */
 .btn { position: relative; isolation: isolate; overflow: hidden; }
 .btn::before { content: ""; position: absolute; left: -10%; right: -10%; top: 0; height: 100%; z-index: -1; border-radius: 50% 50% 0 0 / 60% 60% 0 0; background: var(--fill); transform: translateY(102%); transition: transform .5s var(--ease-out), border-radius .5s var(--ease-out); pointer-events: none; }
-.btn-in { display: inline-flex; align-items: center; gap: inherit; will-change: transform; }
-.mag-wrap { display: inline-block; will-change: transform; }
 .btn-primary { --fill: var(--ink); }      /* the button is already yellow: it fills dark, label turns yellow */
 .btn-ghost { --fill: var(--yellow); padding: 0 22px; margin-left: -6px; }   /* accent fill, dark label */
 @media (hover: hover) and (pointer: fine) {
@@ -651,9 +648,6 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
 (() => {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* magnetic buttons (GSAP): within 120px of a button's edge it moves toward the cursor by 35% of the
-     cursor's offset from its centre, the label by 50% (depth); out of range it springs back elastic.out(1, 0.4).
-     Off on touch (pointer: coarse) and with reduced motion. */
   /* value cards: cursor coordinates relative to every card → --x / --y (fine pointers only) */
   const valuesBox = document.querySelector('.values');
   if (valuesBox && matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -667,35 +661,6 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
       }
     });
     valuesBox.addEventListener('mouseleave', () => valuesBox.classList.remove('lit'));
-  }
-  const MAG_R = 120, PULL = 0.35, PULL_IN = 0.5;
-  if (window.gsap && !reduce && !matchMedia('(pointer: coarse)').matches) {
-    const mags = [...document.querySelectorAll('.btn')].map(b => {
-      const inner = document.createElement('span'); inner.className = 'btn-in';
-      while (b.firstChild) inner.appendChild(b.firstChild);
-      b.appendChild(inner);
-      const wrap = document.createElement('span'); wrap.className = 'mag-wrap';
-      if (b.closest('.form')) wrap.style.display = 'block';   // the form's submit button is full width
-      b.before(wrap); wrap.appendChild(b);
-      const q = (el, p) => gsap.quickTo(el, p, { duration: 0.45, ease: 'power3.out' });
-      return { b, wrap, inner, x: q(wrap, 'x'), y: q(wrap, 'y'), ix: q(inner, 'x'), iy: q(inner, 'y'), on: false };
-    });
-    addEventListener('mousemove', e => {
-      for (const m of mags) {
-        // measure without our own offset, so the field doesn't move with the button
-        const r = m.b.getBoundingClientRect(), ox = gsap.getProperty(m.wrap, 'x'), oy = gsap.getProperty(m.wrap, 'y');
-        const L = r.left - ox, T = r.top - oy, R = L + r.width, B = T + r.height;
-        const ex = Math.max(L - e.clientX, 0, e.clientX - R), ey = Math.max(T - e.clientY, 0, e.clientY - B);
-        if (Math.hypot(ex, ey) < MAG_R) {
-          const dx = e.clientX - (L + r.width / 2), dy = e.clientY - (T + r.height / 2);
-          m.on = true;
-          m.x(dx * PULL); m.y(dy * PULL); m.ix(dx * PULL_IN - dx * PULL); m.iy(dy * PULL_IN - dy * PULL);   // label total = 50%
-        } else if (m.on) {
-          m.on = false;
-          gsap.to([m.wrap, m.inner], { x: 0, y: 0, duration: 1.1, ease: 'elastic.out(1, 0.4)', overwrite: true });
-        }
-      }
-    }, { passive: true });
   }
   const mobile = () => matchMedia('(max-width: 767px)').matches;
 
