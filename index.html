@@ -234,7 +234,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .who-bottom { margin-top: clamp(64px, 8vw, 120px); display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 900px); justify-content: space-between; gap: 48px; align-items: end; }
 /* values: one glass panel with three compact rows (icon | title | text), thin dividers between rows.
    The cursor glow (JS sets --x/--y) lights the panel fill and its 1px border; rows only lift slightly on hover. */
-.values { position: relative; padding: 8px 16px; border-radius: var(--r-card); border: 1px solid rgba(255,255,255,.16);
+.values { position: relative; padding: 16px; border-radius: var(--r-card); border: 1px solid rgba(255,255,255,.16);
   background-color: rgba(255,255,255,.08); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
   background-image: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .15), transparent 70%); }
 .values::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
@@ -245,6 +245,9 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .values:not(.lit) { background-image: none; }
 .value { position: relative; z-index: 1; display: grid; grid-template-columns: 24px 210px minmax(0, 1fr); column-gap: 20px; align-items: center; padding: 12px 0; }
 .value + .value { border-top: 1px solid rgba(255,255,255,.12); }
+/* the panel's own 16px padding is the outer gap: no extra space above the first row or below the last */
+.values .value:first-child { padding-top: 0; }
+.values .value:last-child { padding-bottom: 0; }
 .js .value[data-reveal], .value { transition: opacity .7s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s); }
 /* icons own their size (Safari drops unsized svg in blurred glass) */
 .value svg { display: block; width: 24px; height: 24px; flex: none; color: var(--yellow); transition: scale .25s var(--ease-out); }
