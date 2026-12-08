@@ -231,32 +231,26 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .who-intro h2 { margin-top: 16px; }
 .who-intro .lead { margin-top: 24px; color: rgba(255,255,255,.85); max-width: 66ch; }
 .who-intro .btn { margin-top: 32px; }
-.who-bottom { margin-top: clamp(64px, 8vw, 120px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: end; }
-.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
-.value { padding: 24px; border-radius: var(--r-card); background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); }
-/* hover zoom uses the `scale` property so it never fights the scroll-reveal `transform` */
-.js .value[data-reveal], .value { transition: opacity .7s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s), scale .25s var(--ease-out), background-color .25s var(--ease-out); }
-.value svg { transition: scale .25s var(--ease-out); }
-@media (hover: hover) and (pointer: fine) {
-  .value:hover { scale: 1.03; background-color: rgba(255,255,255,.14); }
-  .value:hover svg { scale: 1.12; }
-}
-/* cursor glow: each card gets --x/--y = cursor position relative to itself (JS on the .values container),
-   so the 400px yellow circle also spills onto neighbouring cards when the cursor is near them.
-   Layer 1: soft fill in the card. Layer 2 (::after): the same light on the 1px border only, via a mask. */
-.value { position: relative; background-image: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .15), transparent 70%); background-color: rgba(255,255,255,.08); }
-.value::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+.who-bottom { margin-top: clamp(64px, 8vw, 120px); display: grid; grid-template-columns: minmax(0, 640px) minmax(0, 900px); justify-content: space-between; gap: 48px; align-items: end; }
+/* values: one glass panel with three compact rows (icon | title | text), thin dividers between rows.
+   The cursor glow (JS sets --x/--y) lights the panel fill and its 1px border; rows only lift slightly on hover. */
+.values { position: relative; padding: 8px 16px; border-radius: var(--r-card); border: 1px solid rgba(255,255,255,.16);
+  background-color: rgba(255,255,255,.08); backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  background-image: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .15), transparent 70%); }
+.values::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
   background: radial-gradient(400px circle at var(--x, -1000px) var(--y, -1000px), rgba(255, 228, 51, .7), transparent 60%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-.values:not(.lit) .value::after { opacity: 0; }
-.values .value::after { transition: opacity .4s var(--ease-out); }
-.values:not(.lit) .value { background-image: none; }
-/* icons sit above the glow layer and own their size (Safari drops unsized svg in blurred glass) */
-.value svg { display: block; position: relative; z-index: 1; flex: none; }
-.value svg { width: 24px; height: 24px; color: var(--yellow); }
-.value h3 { margin-top: 20px; font-size: 22px; font-weight: 600; line-height: 1.2; }
-.value p { margin-top: 12px; font-size: 15px; line-height: 1.55; color: rgba(255,255,255,.8); }
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); transition: opacity .4s var(--ease-out); }
+.values:not(.lit)::after { opacity: 0; }
+.values:not(.lit) { background-image: none; }
+.value { position: relative; z-index: 1; display: grid; grid-template-columns: 24px 210px minmax(0, 1fr); column-gap: 20px; align-items: center; padding: 12px 0; }
+.value + .value { border-top: 1px solid rgba(255,255,255,.12); }
+.js .value[data-reveal], .value { transition: opacity .7s var(--ease-out) var(--d, 0s), transform .7s var(--ease-out) var(--d, 0s); }
+/* icons own their size (Safari drops unsized svg in blurred glass) */
+.value svg { display: block; width: 24px; height: 24px; flex: none; color: var(--yellow); transition: scale .25s var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .value:hover svg { scale: 1.12; } }
+.value h3 { font-size: 20px; font-weight: 600; line-height: 24px; }
+.value p { font-size: 16px; line-height: 24px; color: rgba(255,255,255,.8); }
 .svc .label { margin-bottom: 24px; }
 .svc-list { position: relative; list-style: none; padding: 0 0 0 28px; }
 .svc-list button { display: block; text-align: left; font-size: clamp(26px, 1.6vw + 8px, 48px); line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: rgba(255,255,255,.5); padding-block: 4px; transition: color .35s var(--ease-out); }
@@ -389,7 +383,8 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
   .track { transform: none !important; padding-right: var(--pad); }
   .card { scroll-snap-align: start; scroll-margin-left: var(--pad); opacity: 1 !important; transform: none !important; }
   .timeline { display: none; }
-  .values { grid-template-columns: 1fr; }
+  .value { grid-template-columns: 24px minmax(0, 1fr); row-gap: 6px; align-items: start; padding: 16px 0; }
+  .value p { grid-column: 2; }
   .num-cap { display: none; }
   .stage { height: 56vw; }
   .foot-bar { flex-direction: column; align-items: flex-start; }
@@ -658,14 +653,12 @@ body:has(.is-dragging) .drag-cursor { scale: .85; }   /* squeezes a little while
   /* value cards: cursor coordinates relative to every card → --x / --y (fine pointers only) */
   const valuesBox = document.querySelector('.values');
   if (valuesBox && matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    const vCards = [...valuesBox.querySelectorAll('.value')];
+    // the glow lives on the panel: cursor position relative to it -> --x / --y
     valuesBox.addEventListener('mousemove', e => {
       valuesBox.classList.add('lit');
-      for (const c of vCards) {
-        const r = c.getBoundingClientRect();
-        c.style.setProperty('--x', (e.clientX - r.left).toFixed(0) + 'px');
-        c.style.setProperty('--y', (e.clientY - r.top).toFixed(0) + 'px');
-      }
+      const r = valuesBox.getBoundingClientRect();
+      valuesBox.style.setProperty('--x', (e.clientX - r.left).toFixed(0) + 'px');
+      valuesBox.style.setProperty('--y', (e.clientY - r.top).toFixed(0) + 'px');
     });
     valuesBox.addEventListener('mouseleave', () => valuesBox.classList.remove('lit'));
   }
